@@ -9,6 +9,8 @@ const _desired = new Vector3();
 
 export class CharacterMotor implements IDisposable {
   readonly state = new MovementState();
+  private _groundedTimer = 0;
+  private _prevGrounded = false;
 
   constructor(
     private rig: Group,
@@ -72,15 +74,13 @@ export class CharacterMotor implements IDisposable {
         }
       }
     } else if (intent.speed > 0) {
-      const targetX = intent.direction.x * intent.speed;
-      const targetZ = intent.direction.z * intent.speed;
-      const maxDelta = MovementConfig.airAcceleration * dt;
-
-      const dx = targetX - this.state.velocity.x;
-      const dz = targetZ - this.state.velocity.z;
-
-      this.state.velocity.x += Math.sign(dx) * Math.min(Math.abs(dx), maxDelta);
-      this.state.velocity.z += Math.sign(dz) * Math.min(Math.abs(dz), maxDelta);
+      const wishdir = intent.direction;
+      const wishspeed = intent.speed;
+      const currentSpeed = this.state.velocity.x * wishdir.x + this.state.velocity.z * wishdir.z;
+      const addSpeed = Math.max(0, wishspeed - currentSpeed);
+      const accelSpeed = Math.min(addSpeed, MovementConfig.airAcceleration * dt * wishspeed);
+      this.state.velocity.x += wishdir.x * accelSpeed;
+      this.state.velocity.z += wishdir.z * accelSpeed;
     }
 
     _desired
@@ -96,10 +96,31 @@ export class CharacterMotor implements IDisposable {
 
     this.state.velocity.y = resolved.grounded ? 0 : this.state.velocity.y;
     this.state.grounded = resolved.grounded;
+
+    if (resolved.grounded) {
+      if (!this._prevGrounded) {
+        this._groundedTimer = 0;
+      } else {
+        this._groundedTimer += dt;
+      }
+    }
+    this._prevGrounded = resolved.grounded;
   }
 
   jump(): void {
     if (!this.state.grounded) return;
+
+    if (this._groundedTimer <= MovementConfig.bunnyHopWindow) {
+      const speed = Math.sqrt(
+        this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
+      );
+      if (speed > MovementConfig.maxBunnyHopSpeed) {
+        const scale = MovementConfig.maxBunnyHopSpeed / speed;
+        this.state.velocity.x *= scale;
+        this.state.velocity.z *= scale;
+      }
+    }
+
     this.state.velocity.y = MovementConfig.jumpImpulse;
     this.state.grounded = false;
   }

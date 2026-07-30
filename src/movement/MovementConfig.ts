@@ -7,4 +7,6 @@ export const MovementConfig = {
   gravity: -30,
   groundFriction: 18,
   jumpImpulse: 11,
+  bunnyHopWindow: 0.12,
+  maxBunnyHopSpeed: 10,
 } as const;
