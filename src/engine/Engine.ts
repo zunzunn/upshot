@@ -7,6 +7,7 @@ import { InputManager } from '../managers/InputManager';
 import { ResizeManager } from '../managers/ResizeManager';
 import { AssetManager } from '../managers/AssetManager';
 import { DebugOverlay } from '../managers/DebugOverlay';
+import { MovementOverlay } from '../debug/MovementOverlay';
 import { PointerLockManager } from '../managers/PointerLockManager';
 import { MouseInputManager } from '../managers/MouseInputManager';
 import { CameraController } from './CameraController';
@@ -20,6 +21,7 @@ export class Engine {
   private renderer!: Renderer;
   private gameLoop!: GameLoop;
   private debugOverlay!: DebugOverlay;
+  private movementOverlay!: MovementOverlay;
   private pointerLock!: PointerLockManager;
   private mouseInput!: MouseInputManager;
   private cameraController!: CameraController;
@@ -82,6 +84,7 @@ export class Engine {
     this.playerController.init();
 
     this.debugOverlay = new DebugOverlay(this.renderer);
+    this.movementOverlay = new MovementOverlay(this.playerController);
 
     this.gameLoop = new GameLoop();
     this.gameLoop.setRenderCallback(() => {
@@ -94,6 +97,7 @@ export class Engine {
     this.gameLoop.register(this.debugOverlay);
     this.gameLoop.register(this.mouseInput);
     this.gameLoop.register(this.playerController);
+    this.gameLoop.register(this.movementOverlay);
     this.gameLoop.register(this.inputService);
 
     EventBus.getInstance().on('tick', ({ deltaTime, elapsedTime }) => {
@@ -110,6 +114,7 @@ export class Engine {
     ResizeManager.getInstance().dispose();
     AssetManager.getInstance().dispose();
     this.debugOverlay.dispose();
+    this.movementOverlay.dispose();
     this.pointerLock.dispose();
     this.mouseInput.dispose();
     this.cameraController.dispose();

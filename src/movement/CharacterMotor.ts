@@ -11,6 +11,9 @@ export class CharacterMotor implements IDisposable {
   readonly state = new MovementState();
   private _groundedTimer = 0;
   private _prevGrounded = false;
+  private _slideDuration = 0;
+  isSliding = false;
+  bunnyHopCount = 0;
 
   constructor(
     private rig: Group,
@@ -23,6 +26,8 @@ export class CharacterMotor implements IDisposable {
     this.state.wishSpeed = 0;
     this.state.grounded = false;
     this.state.groundNormal.set(0, 1, 0);
+    this.isSliding = false;
+    this._slideDuration = 0;
   }
 
   getPosition(): Vector3 {
@@ -50,7 +55,42 @@ export class CharacterMotor implements IDisposable {
     this.state.wishSpeed = intent.speed;
 
     if (this.state.grounded) {
-      if (intent.speed > 0) {
+      if (this.isSliding) {
+        this._slideDuration += dt;
+      }
+
+      if (this.isSliding) {
+        const hSpeed = Math.sqrt(
+          this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
+        );
+
+        if (hSpeed < MovementConfig.slideMinSpeed || this._slideDuration > MovementConfig.slideMaxDuration) {
+          this.isSliding = false;
+          this._slideDuration = 0;
+        } else {
+          if (intent.speed > 0 && hSpeed > 0.01) {
+            const steerForce = MovementConfig.groundAcceleration * 0.2 * dt;
+            this.state.velocity.x += intent.direction.x * steerForce;
+            this.state.velocity.z += intent.direction.z * steerForce;
+            const newHSpeed = Math.sqrt(
+              this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
+            );
+            if (newHSpeed > 0.01) {
+              const scale = hSpeed / newHSpeed;
+              this.state.velocity.x *= scale;
+              this.state.velocity.z *= scale;
+            }
+          }
+
+          if (hSpeed > 0) {
+            const drop = hSpeed * MovementConfig.slideFriction * dt;
+            const newSpeed = Math.max(0, hSpeed - drop);
+            const scale = newSpeed / hSpeed;
+            this.state.velocity.x *= scale;
+            this.state.velocity.z *= scale;
+          }
+        }
+      } else if (intent.speed > 0) {
         const targetX = intent.direction.x * intent.speed;
         const targetZ = intent.direction.z * intent.speed;
         const maxDelta = MovementConfig.groundAcceleration * dt;
@@ -102,6 +142,9 @@ export class CharacterMotor implements IDisposable {
         this._groundedTimer = 0;
       } else {
         this._groundedTimer += dt;
+        if (this._groundedTimer > MovementConfig.bunnyHopWindow) {
+          this.bunnyHopCount = 0;
+        }
       }
     }
     this._prevGrounded = resolved.grounded;
@@ -123,10 +166,26 @@ export class CharacterMotor implements IDisposable {
         this.state.velocity.x *= scale;
         this.state.velocity.z *= scale;
       }
+      this.bunnyHopCount++;
     }
 
     this.state.velocity.y = MovementConfig.jumpImpulse;
     this.state.grounded = false;
+  }
+
+  startSlide(): void {
+    this.isSliding = true;
+    this._slideDuration = 0;
+
+    const speed = Math.sqrt(
+      this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
+    );
+    if (speed > 0) {
+      const newSpeed = speed * MovementConfig.slideInitialBoost;
+      const scale = newSpeed / speed;
+      this.state.velocity.x *= scale;
+      this.state.velocity.z *= scale;
+    }
   }
 
   stop(): void {

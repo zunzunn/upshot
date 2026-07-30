@@ -5,5 +5,6 @@ export class PlayerState {
   isMoving = false;
   isJumping = false;
   isSprinting = false;
+  isSliding = false;
   readonly velocity = new Vector3(0, 0, 0);
 }

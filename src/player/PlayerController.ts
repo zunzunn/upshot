@@ -48,8 +48,18 @@ export class PlayerController implements IUpdatable, IDisposable {
     const moving = forward !== 0 || strafe !== 0;
 
     state.isMoving = moving;
-    state.isSprinting = state.isGrounded && input.isActionPressed(Actions.sprint);
+    state.isSprinting = state.isGrounded && !this.motor.isSliding && input.isActionPressed(Actions.sprint);
     state.isJumping = input.isActionPressed(Actions.jump);
+    if (this.motor.state.grounded) {
+      const hSpeed = Math.sqrt(
+        this.motor.state.velocity.x ** 2 + this.motor.state.velocity.z ** 2,
+      );
+      if (!this.motor.isSliding && input.isActionPressed(Actions.sprint) && input.isActionPressed(Actions.crouch) && hSpeed > MovementConfig.slideMinSpeed) {
+        this.motor.startSlide();
+      }
+    }
+
+    state.isSliding = this.motor.isSliding;
     state.isGrounded = this.motor.state.grounded;
 
     if (input.wasActionPressed(Actions.jump)) {
