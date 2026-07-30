@@ -1,3 +1,4 @@
+import { Group, Vector3 } from 'three';
 import { Renderer } from './Renderer';
 import { GameLoop } from '../core/GameLoop';
 import { EventBus } from '../core/EventBus';
@@ -18,6 +19,9 @@ export class Engine {
   private pointerLock!: PointerLockManager;
   private mouseInput!: MouseInputManager;
   private cameraController!: CameraController;
+  private playerRig!: Group;
+  private yawPivot!: Group;
+  private pitchPivot!: Group;
 
   async init(): Promise<void> {
     this.renderer = new Renderer();
@@ -34,12 +38,28 @@ export class Engine {
     this.mouseInput = new MouseInputManager();
     this.mouseInput.init();
 
-    this.cameraController = new CameraController(this.renderer.camera);
-    this.cameraController.init();
-
     const defaultScene = new DefaultScene();
     SceneManager.getInstance().add('default', defaultScene);
     await SceneManager.getInstance().setActive('default');
+
+    this.playerRig = new Group();
+    this.yawPivot = new Group();
+    this.pitchPivot = new Group();
+
+    this.playerRig.position.set(8, 6, 10);
+    this.yawPivot.add(this.pitchPivot);
+    this.playerRig.add(this.yawPivot);
+    this.pitchPivot.add(this.renderer.camera);
+    defaultScene.threeScene.add(this.playerRig);
+
+    const lookTarget = new Vector3(0, 0, 0);
+    const dir = new Vector3().copy(lookTarget).sub(this.playerRig.position);
+    const hDist = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
+    const initialYaw = Math.atan2(-dir.x, -dir.z);
+    const initialPitch = Math.atan2(dir.y, hDist);
+
+    this.cameraController = new CameraController(this.yawPivot, this.pitchPivot);
+    this.cameraController.init(initialYaw, initialPitch);
 
     this.debugOverlay = new DebugOverlay(this.renderer);
 

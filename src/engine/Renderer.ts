@@ -23,8 +23,6 @@ export class Renderer {
       0.1,
       1000,
     );
-    this.cam.position.set(8, 6, 10);
-    this.cam.lookAt(0, 0, 0);
 
     EventBus.getInstance().on('resize', ({ width, height }) => {
       this.renderer.setSize(width, height);
