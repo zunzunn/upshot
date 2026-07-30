@@ -1,16 +1,21 @@
 import type { IUpdatable } from '../types';
 import type { Renderer } from '../engine/Renderer';
+import type { CollisionSolver } from '../collision/CollisionSolver';
 
 export class DebugOverlay implements IUpdatable {
   private el: HTMLDivElement;
   private fpsEl: HTMLDivElement;
   private frameTimeEl: HTMLDivElement;
   private rendererEl: HTMLDivElement;
+  private wallEl: HTMLDivElement;
   private frameCount = 0;
   private fpsAccum = 0;
   private currentFps = 0;
 
-  constructor(private renderer: Renderer) {
+  constructor(
+    private renderer: Renderer,
+    private solver: CollisionSolver,
+  ) {
     this.el = document.createElement('div');
     this.el.style.cssText = [
       'position:fixed',
@@ -31,9 +36,12 @@ export class DebugOverlay implements IUpdatable {
     this.frameTimeEl = document.createElement('div');
     this.rendererEl = document.createElement('div');
 
+    this.wallEl = document.createElement('div');
+
     this.el.appendChild(this.fpsEl);
     this.el.appendChild(this.frameTimeEl);
     this.el.appendChild(this.rendererEl);
+    this.el.appendChild(this.wallEl);
     document.body.appendChild(this.el);
   }
 
@@ -63,6 +71,13 @@ export class DebugOverlay implements IUpdatable {
 
     this.rendererEl.textContent =
       `DC: ${calls} | Tri: ${triangles} | Geom: ${geometries} | Tex: ${textures}`;
+
+    const n = this.solver.wallNormal;
+    if (this.solver.isTouchingWall) {
+      this.wallEl.textContent = `TouchingWall: true | WallNormal: (${n ? n.x.toFixed(2) : '?'}, ${n ? n.y.toFixed(2) : '?'}, ${n ? n.z.toFixed(2) : '?'})`;
+    } else {
+      this.wallEl.textContent = 'TouchingWall: false';
+    }
   }
 
   dispose(): void {

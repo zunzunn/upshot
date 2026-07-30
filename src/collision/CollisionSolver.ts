@@ -3,10 +3,13 @@ import type { CollisionWorld } from './CollisionWorld';
 import { AABB } from './AABB';
 
 const _result = new Vector3();
+const _wallResult = new Vector3();
 const EPSILON = 0.001;
 const INF = 1e10;
 
 export class CollisionSolver {
+  isTouchingWall = false;
+  wallNormal: Vector3 | null = null;
   private player: AABB;
   private floor: AABB;
 
@@ -37,6 +40,15 @@ export class CollisionSolver {
     return this.world.checkOverlap(this.player, false);
   }
 
+  checkWallContact(x: number, y: number, z: number): Vector3 | null {
+    const nudge = this.halfWidth + 0.001;
+    if (this.test(x + nudge, y, z, false)) return _wallResult.set(-1, 0, 0);
+    if (this.test(x - nudge, y, z, false)) return _wallResult.set( 1, 0, 0);
+    if (this.test(x, y, z + nudge, false)) return _wallResult.set(0, 0, -1);
+    if (this.test(x, y, z - nudge, false)) return _wallResult.set(0, 0,  1);
+    return null;
+  }
+
   resolve(
     current: Vector3,
     desired: Vector3,
@@ -45,24 +57,38 @@ export class CollisionSolver {
     const dy = desired.y - current.y;
     const dz = desired.z - current.z;
 
+    let resultX = current.x;
+    let resultY = current.y;
+    let resultZ = current.z;
+    let grounded = false;
+
     if (dx === 0 && dy === 0 && dz === 0) {
-      return { position: current, grounded: this.isOnGround(current.x, current.y, current.z) };
+      grounded = this.isOnGround(current.x, current.y, current.z);
+    } else {
+      const allowY = dy === 0 || !this.test(current.x, current.y + dy, current.z, false);
+      resultY = current.y + (allowY ? dy : 0);
+
+      if (resultY < this.groundY) {
+        resultY = this.groundY;
+      }
+
+      grounded = (dy < 0 && !allowY) || this.isOnGround(current.x, resultY, current.z);
+
+      const allowX = dx === 0 || !this.test(current.x + dx, resultY, current.z, true);
+      resultX = current.x + (allowX ? dx : 0);
+
+      const allowZ = dz === 0 || !this.test(resultX, resultY, current.z + dz, true);
+      resultZ = current.z + (allowZ ? dz : 0);
     }
 
-    const allowY = dy === 0 || !this.test(current.x, current.y + dy, current.z, false);
-    let resultY = current.y + (allowY ? dy : 0);
-
-    if (resultY < this.groundY) {
-      resultY = this.groundY;
+    const wallN = this.checkWallContact(resultX, resultY, resultZ);
+    if (wallN) {
+      this.isTouchingWall = true;
+      if (!this.wallNormal) this.wallNormal = new Vector3();
+      this.wallNormal.copy(wallN);
+    } else {
+      this.isTouchingWall = false;
     }
-
-    const grounded = (dy < 0 && !allowY) || this.isOnGround(current.x, resultY, current.z);
-
-    const allowX = dx === 0 || !this.test(current.x + dx, resultY, current.z, true);
-    const resultX = current.x + (allowX ? dx : 0);
-
-    const allowZ = dz === 0 || !this.test(resultX, resultY, current.z + dz, true);
-    const resultZ = current.z + (allowZ ? dz : 0);
 
     return { position: _result.set(resultX, resultY, resultZ), grounded };
   }

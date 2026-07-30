@@ -45,7 +45,7 @@ export class CollisionWorld {
 
   populateFromScene(scene: Scene): void {
     scene.traverse((child) => {
-      if (child instanceof Mesh) {
+      if (child instanceof Mesh && !child.userData.noCollide) {
         _box.setFromObject(child);
         this.register(new AABB(_box.min, _box.max));
       }
