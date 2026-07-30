@@ -5,6 +5,6 @@ export const MovementConfig = {
   groundAcceleration: 35,
   airAcceleration: 8,
   gravity: -30,
-  friction: 8,
+  groundFriction: 18,
   jumpImpulse: 11,
 } as const;

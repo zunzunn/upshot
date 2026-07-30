@@ -59,8 +59,17 @@ export class CharacterMotor implements IDisposable {
         this.state.velocity.x += Math.sign(dx) * Math.min(Math.abs(dx), maxDelta);
         this.state.velocity.z += Math.sign(dz) * Math.min(Math.abs(dz), maxDelta);
       } else {
-        this.state.velocity.x = 0;
-        this.state.velocity.z = 0;
+        const speed = Math.sqrt(
+          this.state.velocity.x * this.state.velocity.x +
+          this.state.velocity.z * this.state.velocity.z,
+        );
+        if (speed > 0) {
+          const drop = speed * MovementConfig.groundFriction * dt;
+          const newSpeed = Math.max(0, speed - drop);
+          const scale = newSpeed / speed;
+          this.state.velocity.x *= scale;
+          this.state.velocity.z *= scale;
+        }
       }
     } else if (intent.speed > 0) {
       const targetX = intent.direction.x * intent.speed;
