@@ -47,10 +47,40 @@ export class CharacterMotor implements IDisposable {
     this.state.wishDirection.copy(intent.direction);
     this.state.wishSpeed = intent.speed;
 
+    if (this.state.grounded) {
+      if (intent.speed > 0) {
+        const targetX = intent.direction.x * intent.speed;
+        const targetZ = intent.direction.z * intent.speed;
+        const maxDelta = MovementConfig.groundAcceleration * dt;
+
+        const dx = targetX - this.state.velocity.x;
+        const dz = targetZ - this.state.velocity.z;
+
+        this.state.velocity.x += Math.sign(dx) * Math.min(Math.abs(dx), maxDelta);
+        this.state.velocity.z += Math.sign(dz) * Math.min(Math.abs(dz), maxDelta);
+      } else {
+        this.state.velocity.x = 0;
+        this.state.velocity.z = 0;
+      }
+    } else if (intent.speed > 0) {
+      const targetX = intent.direction.x * intent.speed;
+      const targetZ = intent.direction.z * intent.speed;
+      const maxDelta = MovementConfig.airAcceleration * dt;
+
+      const dx = targetX - this.state.velocity.x;
+      const dz = targetZ - this.state.velocity.z;
+
+      this.state.velocity.x += Math.sign(dx) * Math.min(Math.abs(dx), maxDelta);
+      this.state.velocity.z += Math.sign(dz) * Math.min(Math.abs(dz), maxDelta);
+    }
+
     _desired
       .copy(this.rig.position)
-      .addScaledVector(intent.direction, intent.speed * dt)
-      .add(new Vector3(0, this.state.velocity.y * dt, 0));
+      .add(new Vector3(
+        this.state.velocity.x * dt,
+        this.state.velocity.y * dt,
+        this.state.velocity.z * dt,
+      ));
 
     const resolved = this.solver.resolve(this.rig.position, _desired);
     this.rig.position.copy(resolved.position);
