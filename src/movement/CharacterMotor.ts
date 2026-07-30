@@ -1,9 +1,7 @@
 import { Group, Vector3 } from 'three';
 import type { IDisposable } from '../types';
 import { MovementState } from './MovementState';
-
-const _wish = new Vector3();
-const _right = new Vector3();
+import type { MovementIntent } from './MovementIntent';
 
 export class CharacterMotor implements IDisposable {
   readonly state = new MovementState();
@@ -34,26 +32,15 @@ export class CharacterMotor implements IDisposable {
     this.state.velocity.set(x, y, z);
   }
 
-  move(forward: number, strafe: number, yaw: number, speed: number, dt: number): void {
+  move(intent: MovementIntent, dt: number): void {
     this.state.grounded = true;
 
-    if (forward === 0 && strafe === 0) return;
+    if (intent.speed === 0 || intent.direction.lengthSq() === 0) return;
 
-    const sin = Math.sin(yaw);
-    const cos = Math.cos(yaw);
+    this.state.wishDirection.copy(intent.direction);
+    this.state.wishSpeed = intent.speed;
 
-    _wish.set(-sin, 0, -cos).multiplyScalar(forward);
-    _right.set(cos, 0, -sin);
-    _wish.addScaledVector(_right, strafe);
-
-    if (_wish.lengthSq() > 0) {
-      _wish.normalize();
-    }
-
-    this.state.wishDirection.copy(_wish);
-    this.state.wishSpeed = speed;
-
-    this.rig.position.addScaledVector(_wish, speed * dt);
+    this.rig.position.addScaledVector(intent.direction, intent.speed * dt);
   }
 
   stop(): void {

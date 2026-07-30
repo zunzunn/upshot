@@ -1,15 +1,19 @@
-import { Group } from 'three';
+import { Group, Vector3 } from 'three';
 import type { IUpdatable, IDisposable } from '../types';
 import type { InputService } from '../input/InputService';
 import { Actions } from '../input/InputActions';
 import { PlayerState } from './PlayerState';
 import { CharacterMotor } from '../movement/CharacterMotor';
+import { MovementIntent } from '../movement/MovementIntent';
 
 const WALK_SPEED = 5;
+const _wish = new Vector3();
+const _right = new Vector3();
 
 export class PlayerController implements IUpdatable, IDisposable {
   readonly state = new PlayerState();
   readonly motor: CharacterMotor;
+  private readonly intent = new MovementIntent();
 
   constructor(
     private rig: Group,
@@ -29,7 +33,7 @@ export class PlayerController implements IUpdatable, IDisposable {
   update(deltaTime: number, _elapsedTime: number): void {
     const input = this.input;
     const state = this.state;
-    const motor = this.motor;
+    const intent = this.intent;
 
     let forward = 0;
     let strafe = 0;
@@ -46,7 +50,22 @@ export class PlayerController implements IUpdatable, IDisposable {
     state.isJumping = input.isActionPressed(Actions.jump);
     state.isGrounded = true;
 
-    const yaw = this.yawPivot.rotation.y;
-    motor.move(forward, strafe, yaw, WALK_SPEED, deltaTime);
+    if (moving) {
+      const yaw = this.yawPivot.rotation.y;
+      const sin = Math.sin(yaw);
+      const cos = Math.cos(yaw);
+
+      _wish.set(-sin, 0, -cos).multiplyScalar(forward);
+      _right.set(cos, 0, -sin);
+      _wish.addScaledVector(_right, strafe);
+      _wish.normalize();
+
+      intent.direction.copy(_wish);
+      intent.speed = WALK_SPEED;
+    } else {
+      intent.speed = 0;
+    }
+
+    this.motor.move(intent, deltaTime);
   }
 }
