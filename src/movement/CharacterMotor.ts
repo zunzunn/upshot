@@ -69,7 +69,7 @@ export class CharacterMotor implements IDisposable {
           this._slideDuration = 0;
         } else {
           if (intent.speed > 0 && hSpeed > 0.01) {
-            const steerForce = MovementConfig.groundAcceleration * 0.2 * dt;
+            const steerForce = MovementConfig.groundAcceleration * 0.15 * dt;
             this.state.velocity.x += intent.direction.x * steerForce;
             this.state.velocity.z += intent.direction.z * steerForce;
             const newHSpeed = Math.sqrt(
@@ -83,7 +83,7 @@ export class CharacterMotor implements IDisposable {
           }
 
           if (hSpeed > 0) {
-            const drop = hSpeed * MovementConfig.slideFriction * dt;
+            const drop = MovementConfig.slideFriction * dt;
             const newSpeed = Math.max(0, hSpeed - drop);
             const scale = newSpeed / hSpeed;
             this.state.velocity.x *= scale;
@@ -152,6 +152,13 @@ export class CharacterMotor implements IDisposable {
 
   jump(): void {
     if (!this.state.grounded) return;
+
+    if (this.isSliding) {
+      this.isSliding = false;
+      this._slideDuration = 0;
+      this.state.velocity.x *= 0.925;
+      this.state.velocity.z *= 0.925;
+    }
 
     if (this._groundedTimer <= MovementConfig.bunnyHopWindow) {
       const speed = Math.sqrt(

@@ -10,8 +10,8 @@ export const MovementConfig = {
   bunnyHopWindow: 0.12,
   bunnyHopSpeedGain: 0.02,
   maxBunnyHopSpeed: 16,
-  slideInitialBoost: 1.05,
-  slideFriction: 4,
+  slideInitialBoost: 1.15,
+  slideFriction: 2.5,
   slideMinSpeed: 2.5,
-  slideMaxDuration: 0.9,
+  slideMaxDuration: 1.2,
 } as const;
