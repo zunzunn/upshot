@@ -16,6 +16,9 @@ export type EventMap = {
   mousemove: MouseEvent;
   wheel: WheelEvent;
   sceneChange: { from: string | null; to: string };
+  'pointerlock:locked': undefined;
+  'pointerlock:unlocked': undefined;
+  'pointerlock:error': { message: string };
 };
 
 export interface FrameStats {

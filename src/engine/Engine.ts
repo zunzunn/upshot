@@ -6,12 +6,14 @@ import { InputManager } from '../managers/InputManager';
 import { ResizeManager } from '../managers/ResizeManager';
 import { AssetManager } from '../managers/AssetManager';
 import { DebugOverlay } from '../managers/DebugOverlay';
+import { PointerLockManager } from '../managers/PointerLockManager';
 import { DefaultScene } from '../scenes/DefaultScene';
 
 export class Engine {
   private renderer!: Renderer;
   private gameLoop!: GameLoop;
   private debugOverlay!: DebugOverlay;
+  private pointerLock!: PointerLockManager;
 
   async init(): Promise<void> {
     this.renderer = new Renderer();
@@ -21,6 +23,9 @@ export class Engine {
     InputManager.getInstance().init();
     ResizeManager.getInstance().init();
     AssetManager.getInstance();
+
+    this.pointerLock = new PointerLockManager(this.renderer.domElement);
+    this.pointerLock.init();
 
     const defaultScene = new DefaultScene();
     SceneManager.getInstance().add('default', defaultScene);
@@ -52,5 +57,6 @@ export class Engine {
     ResizeManager.getInstance().dispose();
     AssetManager.getInstance().dispose();
     this.debugOverlay.dispose();
+    this.pointerLock.dispose();
   }
 }
