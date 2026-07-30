@@ -114,8 +114,12 @@ export class CharacterMotor implements IDisposable {
       const speed = Math.sqrt(
         this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
       );
-      if (speed > MovementConfig.maxBunnyHopSpeed) {
-        const scale = MovementConfig.maxBunnyHopSpeed / speed;
+      if (speed > 0) {
+        const newSpeed = Math.min(
+          speed * (1 + MovementConfig.bunnyHopSpeedGain),
+          MovementConfig.maxBunnyHopSpeed,
+        );
+        const scale = newSpeed / speed;
         this.state.velocity.x *= scale;
         this.state.velocity.z *= scale;
       }
