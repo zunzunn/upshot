@@ -68,7 +68,7 @@ export class Engine {
     this.cameraController = new CameraController(this.yawPivot, this.pitchPivot);
     this.cameraController.init(initialYaw, initialPitch);
 
-    this.playerController = new PlayerController(this.playerRig, this.inputService);
+    this.playerController = new PlayerController(this.playerRig, this.yawPivot, this.inputService);
     this.playerController.init();
 
     this.debugOverlay = new DebugOverlay(this.renderer);

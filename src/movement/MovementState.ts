@@ -1,0 +1,9 @@
+import { Vector3 } from 'three';
+
+export class MovementState {
+  readonly velocity = new Vector3(0, 0, 0);
+  readonly wishDirection = new Vector3(0, 0, 0);
+  wishSpeed = 0;
+  grounded = false;
+  readonly groundNormal = new Vector3(0, 1, 0);
+}
