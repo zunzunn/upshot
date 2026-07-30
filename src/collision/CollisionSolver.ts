@@ -2,12 +2,13 @@ import { Vector3 } from 'three';
 import type { CollisionWorld } from './CollisionWorld';
 import { AABB } from './AABB';
 
-const _desired = new Vector3();
 const _result = new Vector3();
 const EPSILON = 0.001;
+const INF = 1e10;
 
 export class CollisionSolver {
   private player: AABB;
+  private floor: AABB;
 
   constructor(
     private world: CollisionWorld,
@@ -19,6 +20,10 @@ export class CollisionSolver {
       new Vector3(-halfWidth, 0, -halfWidth),
       new Vector3(halfWidth, height, halfWidth),
     );
+    this.floor = new AABB(
+      new Vector3(-INF, -INF, -INF),
+      new Vector3(INF, this.groundY, INF),
+    );
   }
 
   private test(feetX: number, feetY: number, feetZ: number, planar: boolean): boolean {
@@ -27,8 +32,9 @@ export class CollisionSolver {
   }
 
   private isOnGround(x: number, y: number, z: number): boolean {
-    if (y - EPSILON < this.groundY) return true;
-    return this.test(x, y - EPSILON, z, false);
+    this.player.setFromCenter(x, y - EPSILON, z, this.halfWidth, this.height);
+    if (this.player.intersectsAABB(this.floor, false)) return true;
+    return this.world.checkOverlap(this.player, false);
   }
 
   resolve(
@@ -45,16 +51,12 @@ export class CollisionSolver {
 
     const allowY = dy === 0 || !this.test(current.x, current.y + dy, current.z, false);
     let resultY = current.y + (allowY ? dy : 0);
-    let grounded = dy < 0 && !allowY;
 
     if (resultY < this.groundY) {
       resultY = this.groundY;
-      grounded = true;
     }
 
-    if (!grounded) {
-      grounded = this.isOnGround(current.x, resultY, current.z);
-    }
+    const grounded = (dy < 0 && !allowY) || this.isOnGround(current.x, resultY, current.z);
 
     const allowX = dx === 0 || !this.test(current.x + dx, resultY, current.z, true);
     const resultX = current.x + (allowX ? dx : 0);

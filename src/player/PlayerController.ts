@@ -50,7 +50,7 @@ export class PlayerController implements IUpdatable, IDisposable {
     state.isMoving = moving;
     state.isSprinting = moving && input.isActionPressed(Actions.sprint);
     state.isJumping = input.isActionPressed(Actions.jump);
-    state.isGrounded = true;
+    state.isGrounded = this.motor.state.grounded;
 
     if (moving) {
       const yaw = this.yawPivot.rotation.y;
