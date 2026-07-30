@@ -1,5 +1,6 @@
 export const MovementConfig = {
-  maxGroundSpeed: 7,
+  walkSpeed: 5,
+  sprintSpeed: 8,
   maxAirSpeed: 4,
   groundAcceleration: 12,
   airAcceleration: 4,

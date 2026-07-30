@@ -5,9 +5,9 @@ import { Actions } from '../input/InputActions';
 import { PlayerState } from './PlayerState';
 import { CharacterMotor } from '../movement/CharacterMotor';
 import { MovementIntent } from '../movement/MovementIntent';
+import { MovementConfig } from '../movement/MovementConfig';
 import type { CollisionSolver } from '../collision/CollisionSolver';
 
-const WALK_SPEED = 5;
 const _wish = new Vector3();
 const _right = new Vector3();
 
@@ -48,7 +48,7 @@ export class PlayerController implements IUpdatable, IDisposable {
     const moving = forward !== 0 || strafe !== 0;
 
     state.isMoving = moving;
-    state.isSprinting = moving && input.isActionPressed(Actions.sprint);
+    state.isSprinting = state.isGrounded && input.isActionPressed(Actions.sprint);
     state.isJumping = input.isActionPressed(Actions.jump);
     state.isGrounded = this.motor.state.grounded;
 
@@ -67,7 +67,7 @@ export class PlayerController implements IUpdatable, IDisposable {
       _wish.normalize();
 
       intent.direction.copy(_wish);
-      intent.speed = WALK_SPEED;
+      intent.speed = state.isSprinting ? MovementConfig.sprintSpeed : MovementConfig.walkSpeed;
     } else {
       intent.speed = 0;
     }
