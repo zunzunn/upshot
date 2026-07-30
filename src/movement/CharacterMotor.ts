@@ -1,6 +1,7 @@
 import { Group, Vector3 } from 'three';
 import type { IDisposable } from '../types';
 import { MovementState } from './MovementState';
+import { MovementConfig } from './MovementConfig';
 import type { MovementIntent } from './MovementIntent';
 import type { CollisionSolver } from '../collision/CollisionSolver';
 
@@ -39,17 +40,23 @@ export class CharacterMotor implements IDisposable {
   }
 
   move(intent: MovementIntent, dt: number): void {
-    this.state.grounded = true;
-
-    if (intent.speed === 0 || intent.direction.lengthSq() === 0) return;
+    if (!this.state.grounded) {
+      this.state.velocity.y += MovementConfig.gravity * dt;
+    }
 
     this.state.wishDirection.copy(intent.direction);
     this.state.wishSpeed = intent.speed;
 
-    _desired.copy(this.rig.position).addScaledVector(intent.direction, intent.speed * dt);
+    _desired
+      .copy(this.rig.position)
+      .addScaledVector(intent.direction, intent.speed * dt)
+      .add(new Vector3(0, this.state.velocity.y * dt, 0));
 
     const resolved = this.solver.resolve(this.rig.position, _desired);
-    this.rig.position.copy(resolved);
+    this.rig.position.copy(resolved.position);
+
+    this.state.velocity.y = resolved.grounded ? 0 : this.state.velocity.y;
+    this.state.grounded = resolved.grounded;
   }
 
   stop(): void {

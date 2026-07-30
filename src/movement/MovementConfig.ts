@@ -3,7 +3,7 @@ export const MovementConfig = {
   maxAirSpeed: 4,
   groundAcceleration: 12,
   airAcceleration: 4,
-  gravity: -20,
+  gravity: -30,
   friction: 8,
   jumpImpulse: 8,
 } as const;

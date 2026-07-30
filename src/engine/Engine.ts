@@ -57,14 +57,14 @@ export class Engine {
     this.yawPivot = new Group();
     this.pitchPivot = new Group();
 
-    this.playerRig.position.set(8, 0, 10);
+    this.playerRig.position.set(8, 5, 10);
     this.yawPivot.position.set(0, 1.8, 0);
     this.yawPivot.add(this.pitchPivot);
     this.playerRig.add(this.yawPivot);
     this.pitchPivot.add(this.renderer.camera);
     defaultScene.threeScene.add(this.playerRig);
 
-    const eyePos = new Vector3(8, 1.8, 10);
+    const eyePos = new Vector3(8, 6.8, 10);
     const lookTarget = new Vector3(0, 0, 0);
     const dir = new Vector3().copy(lookTarget).sub(eyePos);
     const hDist = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
