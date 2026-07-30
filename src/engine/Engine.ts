@@ -8,6 +8,7 @@ import { AssetManager } from '../managers/AssetManager';
 import { DebugOverlay } from '../managers/DebugOverlay';
 import { PointerLockManager } from '../managers/PointerLockManager';
 import { MouseInputManager } from '../managers/MouseInputManager';
+import { CameraController } from './CameraController';
 import { DefaultScene } from '../scenes/DefaultScene';
 
 export class Engine {
@@ -16,6 +17,7 @@ export class Engine {
   private debugOverlay!: DebugOverlay;
   private pointerLock!: PointerLockManager;
   private mouseInput!: MouseInputManager;
+  private cameraController!: CameraController;
 
   async init(): Promise<void> {
     this.renderer = new Renderer();
@@ -31,6 +33,9 @@ export class Engine {
 
     this.mouseInput = new MouseInputManager();
     this.mouseInput.init();
+
+    this.cameraController = new CameraController(this.renderer.camera);
+    this.cameraController.init();
 
     const defaultScene = new DefaultScene();
     SceneManager.getInstance().add('default', defaultScene);
@@ -65,5 +70,6 @@ export class Engine {
     this.debugOverlay.dispose();
     this.pointerLock.dispose();
     this.mouseInput.dispose();
+    this.cameraController.dispose();
   }
 }

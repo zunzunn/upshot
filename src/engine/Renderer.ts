@@ -3,7 +3,7 @@ import { EventBus } from '../core/EventBus';
 
 export class Renderer {
   private renderer!: WebGLRenderer;
-  private camera!: PerspectiveCamera;
+  private cam!: PerspectiveCamera;
 
   init(container?: HTMLElement): void {
     const target = container ?? document.body;
@@ -17,24 +17,28 @@ export class Renderer {
 
     target.appendChild(this.renderer.domElement);
 
-    this.camera = new PerspectiveCamera(
+    this.cam = new PerspectiveCamera(
       75,
       window.innerWidth / window.innerHeight,
       0.1,
       1000,
     );
-    this.camera.position.set(8, 6, 10);
-    this.camera.lookAt(0, 0, 0);
+    this.cam.position.set(8, 6, 10);
+    this.cam.lookAt(0, 0, 0);
 
     EventBus.getInstance().on('resize', ({ width, height }) => {
       this.renderer.setSize(width, height);
-      this.camera.aspect = width / height;
-      this.camera.updateProjectionMatrix();
+      this.cam.aspect = width / height;
+      this.cam.updateProjectionMatrix();
     });
   }
 
   render(scene: ThreeScene): void {
-    this.renderer.render(scene, this.camera);
+    this.renderer.render(scene, this.cam);
+  }
+
+  get camera(): PerspectiveCamera {
+    return this.cam;
   }
 
   get info() {
