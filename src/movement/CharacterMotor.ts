@@ -2,11 +2,17 @@ import { Group, Vector3 } from 'three';
 import type { IDisposable } from '../types';
 import { MovementState } from './MovementState';
 import type { MovementIntent } from './MovementIntent';
+import type { CollisionSolver } from '../collision/CollisionSolver';
+
+const _desired = new Vector3();
 
 export class CharacterMotor implements IDisposable {
   readonly state = new MovementState();
 
-  constructor(private rig: Group) {}
+  constructor(
+    private rig: Group,
+    private solver: CollisionSolver,
+  ) {}
 
   dispose(): void {
     this.state.velocity.set(0, 0, 0);
@@ -40,7 +46,10 @@ export class CharacterMotor implements IDisposable {
     this.state.wishDirection.copy(intent.direction);
     this.state.wishSpeed = intent.speed;
 
-    this.rig.position.addScaledVector(intent.direction, intent.speed * dt);
+    _desired.copy(this.rig.position).addScaledVector(intent.direction, intent.speed * dt);
+
+    const resolved = this.solver.resolve(this.rig.position, _desired);
+    this.rig.position.copy(resolved);
   }
 
   stop(): void {

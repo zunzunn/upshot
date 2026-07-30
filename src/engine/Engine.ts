@@ -12,6 +12,8 @@ import { MouseInputManager } from '../managers/MouseInputManager';
 import { CameraController } from './CameraController';
 import { InputService } from '../input/InputService';
 import { PlayerController } from '../player/PlayerController';
+import { CollisionWorld } from '../collision/CollisionWorld';
+import { CollisionSolver } from '../collision/CollisionSolver';
 import { DefaultScene } from '../scenes/DefaultScene';
 
 export class Engine {
@@ -23,6 +25,8 @@ export class Engine {
   private cameraController!: CameraController;
   private inputService!: InputService;
   private playerController!: PlayerController;
+  private collisionWorld!: CollisionWorld;
+  private collisionSolver!: CollisionSolver;
   private playerRig!: Group;
   private yawPivot!: Group;
   private pitchPivot!: Group;
@@ -53,14 +57,16 @@ export class Engine {
     this.yawPivot = new Group();
     this.pitchPivot = new Group();
 
-    this.playerRig.position.set(8, 6, 10);
+    this.playerRig.position.set(8, 0, 10);
+    this.yawPivot.position.set(0, 1.8, 0);
     this.yawPivot.add(this.pitchPivot);
     this.playerRig.add(this.yawPivot);
     this.pitchPivot.add(this.renderer.camera);
     defaultScene.threeScene.add(this.playerRig);
 
+    const eyePos = new Vector3(8, 1.8, 10);
     const lookTarget = new Vector3(0, 0, 0);
-    const dir = new Vector3().copy(lookTarget).sub(this.playerRig.position);
+    const dir = new Vector3().copy(lookTarget).sub(eyePos);
     const hDist = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
     const initialYaw = Math.atan2(-dir.x, -dir.z);
     const initialPitch = Math.atan2(dir.y, hDist);
@@ -68,7 +74,11 @@ export class Engine {
     this.cameraController = new CameraController(this.yawPivot, this.pitchPivot);
     this.cameraController.init(initialYaw, initialPitch);
 
-    this.playerController = new PlayerController(this.playerRig, this.yawPivot, this.inputService);
+    this.collisionWorld = new CollisionWorld();
+    this.collisionWorld.populateFromScene(defaultScene.threeScene);
+    this.collisionSolver = new CollisionSolver(this.collisionWorld, 0.3, 1.8);
+
+    this.playerController = new PlayerController(this.playerRig, this.yawPivot, this.inputService, this.collisionSolver);
     this.playerController.init();
 
     this.debugOverlay = new DebugOverlay(this.renderer);

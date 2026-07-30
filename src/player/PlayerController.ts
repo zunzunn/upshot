@@ -5,6 +5,7 @@ import { Actions } from '../input/InputActions';
 import { PlayerState } from './PlayerState';
 import { CharacterMotor } from '../movement/CharacterMotor';
 import { MovementIntent } from '../movement/MovementIntent';
+import type { CollisionSolver } from '../collision/CollisionSolver';
 
 const WALK_SPEED = 5;
 const _wish = new Vector3();
@@ -19,8 +20,9 @@ export class PlayerController implements IUpdatable, IDisposable {
     private rig: Group,
     private yawPivot: Group,
     private input: InputService,
+    solver: CollisionSolver,
   ) {
-    this.motor = new CharacterMotor(this.rig);
+    this.motor = new CharacterMotor(this.rig, solver);
   }
 
   init(): void {
