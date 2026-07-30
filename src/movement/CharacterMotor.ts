@@ -17,7 +17,7 @@ export class CharacterMotor implements IDisposable {
   isSliding = false;
   isWallRunning = false;
   bunnyHopCount = 0;
-  private _wallRunTimer = 0;
+  wallRunTimer = 0;
   private readonly _wallNormal = new Vector3();
 
   constructor(
@@ -34,7 +34,7 @@ export class CharacterMotor implements IDisposable {
     this.isSliding = false;
     this.isWallRunning = false;
     this._slideDuration = 0;
-    this._wallRunTimer = 0;
+    this.wallRunTimer = 0;
     this._timeSinceLeftGround = 0;
     this._jumpBufferTimer = -1;
   }
@@ -60,30 +60,24 @@ export class CharacterMotor implements IDisposable {
       this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
     );
 
-    const wallN = this.solver.checkWallContact(
-      this.rig.position.x,
-      this.rig.position.y,
-      this.rig.position.z,
-    );
-
     if (this.isWallRunning) {
-      this._wallRunTimer += dt;
+      this.wallRunTimer += dt;
 
-      if (this.state.grounded || !wallN || !intent.jumpHeld
+      if (this.state.grounded || !this.solver.isTouchingWall || !intent.jumpHeld
         || hSpeed < MovementConfig.wallRunMinimumSpeed
-        || this._wallRunTimer > MovementConfig.wallRunMaxDuration) {
+        || this.wallRunTimer > MovementConfig.wallRunMaxDuration) {
         this.isWallRunning = false;
-        this._wallRunTimer = 0;
+        this.wallRunTimer = 0;
       }
     }
 
     if (!this.isWallRunning && !this.state.grounded && intent.jumpHeld
-      && hSpeed >= MovementConfig.wallRunMinimumSpeed && intent.speed > 0 && wallN) {
+      && hSpeed >= MovementConfig.wallRunMinimumSpeed && intent.forwardHeld && this.solver.isTouchingWall) {
       this.isWallRunning = true;
     }
 
-    if (this.isWallRunning && wallN) {
-      this._wallNormal.copy(wallN);
+    if (this.isWallRunning && this.solver.wallNormal) {
+      this._wallNormal.copy(this.solver.wallNormal);
     }
 
     if (this.isWallRunning) {
@@ -158,27 +152,6 @@ export class CharacterMotor implements IDisposable {
       const dot = this.state.velocity.x * this._wallNormal.x + this.state.velocity.z * this._wallNormal.z;
       this.state.velocity.x -= this._wallNormal.x * dot;
       this.state.velocity.z -= this._wallNormal.z * dot;
-
-      if (intent.speed > 0) {
-        const wDot = intent.direction.x * this._wallNormal.x + intent.direction.z * this._wallNormal.z;
-        const projX = intent.direction.x - this._wallNormal.x * wDot;
-        const projZ = intent.direction.z - this._wallNormal.z * wDot;
-        const projLen = Math.sqrt(projX * projX + projZ * projZ);
-
-        if (projLen > 0.01) {
-          const nX = projX / projLen;
-          const nZ = projZ / projLen;
-          const targetX = nX * intent.speed;
-          const targetZ = nZ * intent.speed;
-          const maxDelta = MovementConfig.groundAcceleration * dt;
-
-          const dx = targetX - this.state.velocity.x;
-          const dz = targetZ - this.state.velocity.z;
-
-          this.state.velocity.x += Math.sign(dx) * Math.min(Math.abs(dx), maxDelta);
-          this.state.velocity.z += Math.sign(dz) * Math.min(Math.abs(dz), maxDelta);
-        }
-      }
     } else if (intent.speed > 0) {
       const wishdir = intent.direction;
       const wishspeed = intent.speed;

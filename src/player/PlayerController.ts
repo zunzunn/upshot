@@ -51,6 +51,7 @@ export class PlayerController implements IUpdatable, IDisposable {
     state.isSprinting = state.isGrounded && !this.motor.isSliding && input.isActionPressed(Actions.sprint);
     state.isJumping = input.isActionPressed(Actions.jump);
     intent.jumpHeld = state.isJumping;
+    intent.forwardHeld = forward > 0;
     if (this.motor.state.grounded) {
       const hSpeed = Math.sqrt(
         this.motor.state.velocity.x ** 2 + this.motor.state.velocity.z ** 2,

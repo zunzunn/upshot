@@ -28,7 +28,7 @@ export class MovementOverlay implements IUpdatable, IDisposable {
       'display:none',
     ].join(';');
 
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       const line = document.createElement('div');
       this.el.appendChild(line);
       this.lines.push(line);
@@ -68,6 +68,8 @@ export class MovementOverlay implements IUpdatable, IDisposable {
     this.lines[5].textContent = `Grounded: ${this.player.state.isGrounded}`;
     this.lines[6].textContent = `Sprinting: ${this.player.state.isSprinting}`;
     this.lines[7].textContent = `Bunny Hop: ${this.player.motor.bunnyHopCount}`;
+    this.lines[8].textContent = `WallRunning: ${this.player.motor.isWallRunning}`;
+    this.lines[9].textContent = `WallRunTimer: ${this.player.motor.wallRunTimer.toFixed(2)}`;
   }
 
   dispose(): void {

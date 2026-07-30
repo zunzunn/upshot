@@ -16,7 +16,7 @@ export const MovementConfig = {
   slideFriction: 2.5,
   slideMinSpeed: 2.5,
   slideMaxDuration: 1.2,
-  wallRunGravityMultiplier: 0.25,
+  wallRunGravityMultiplier: 0.2,
   wallRunMinimumSpeed: 7,
   wallRunMaxDuration: 1.2,
 } as const;
