@@ -19,6 +19,7 @@ export type EventMap = {
   'pointerlock:locked': undefined;
   'pointerlock:unlocked': undefined;
   'pointerlock:error': { message: string };
+  'mouse:moved': { deltaX: number; deltaY: number };
 };
 
 export interface FrameStats {

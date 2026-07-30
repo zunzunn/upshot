@@ -7,6 +7,7 @@ import { ResizeManager } from '../managers/ResizeManager';
 import { AssetManager } from '../managers/AssetManager';
 import { DebugOverlay } from '../managers/DebugOverlay';
 import { PointerLockManager } from '../managers/PointerLockManager';
+import { MouseInputManager } from '../managers/MouseInputManager';
 import { DefaultScene } from '../scenes/DefaultScene';
 
 export class Engine {
@@ -14,6 +15,7 @@ export class Engine {
   private gameLoop!: GameLoop;
   private debugOverlay!: DebugOverlay;
   private pointerLock!: PointerLockManager;
+  private mouseInput!: MouseInputManager;
 
   async init(): Promise<void> {
     this.renderer = new Renderer();
@@ -26,6 +28,9 @@ export class Engine {
 
     this.pointerLock = new PointerLockManager(this.renderer.domElement);
     this.pointerLock.init();
+
+    this.mouseInput = new MouseInputManager();
+    this.mouseInput.init();
 
     const defaultScene = new DefaultScene();
     SceneManager.getInstance().add('default', defaultScene);
@@ -42,6 +47,7 @@ export class Engine {
     });
 
     this.gameLoop.register(this.debugOverlay);
+    this.gameLoop.register(this.mouseInput);
 
     EventBus.getInstance().on('tick', ({ deltaTime, elapsedTime }) => {
       SceneManager.getInstance().activeScene?.update(deltaTime, elapsedTime);
@@ -58,5 +64,6 @@ export class Engine {
     AssetManager.getInstance().dispose();
     this.debugOverlay.dispose();
     this.pointerLock.dispose();
+    this.mouseInput.dispose();
   }
 }
