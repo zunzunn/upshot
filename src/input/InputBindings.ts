@@ -1,0 +1,19 @@
+import { Actions, type Action } from './InputActions';
+
+export type BindingMap = Record<Action, string>;
+
+export const DefaultBindings: BindingMap = {
+  [Actions.moveForward]: 'KeyW',
+  [Actions.moveBackward]: 'KeyS',
+  [Actions.moveLeft]: 'KeyA',
+  [Actions.moveRight]: 'KeyD',
+  [Actions.jump]: 'Space',
+  [Actions.sprint]: 'ShiftLeft',
+  [Actions.crouch]: 'ControlLeft',
+  [Actions.dash]: 'KeyQ',
+  [Actions.ability]: 'KeyE',
+  [Actions.fire]: 'Mouse0',
+  [Actions.ads]: 'Mouse2',
+  [Actions.reload]: 'KeyR',
+  [Actions.interact]: 'KeyF',
+};
