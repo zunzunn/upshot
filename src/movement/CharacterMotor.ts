@@ -12,6 +12,8 @@ export class CharacterMotor implements IDisposable {
   private _groundedTimer = 0;
   private _prevGrounded = false;
   private _slideDuration = 0;
+  private _timeSinceLeftGround = 0;
+  private _jumpBufferTimer = -1;
   isSliding = false;
   bunnyHopCount = 0;
 
@@ -28,6 +30,8 @@ export class CharacterMotor implements IDisposable {
     this.state.groundNormal.set(0, 1, 0);
     this.isSliding = false;
     this._slideDuration = 0;
+    this._timeSinceLeftGround = 0;
+    this._jumpBufferTimer = -1;
   }
 
   getPosition(): Vector3 {
@@ -134,10 +138,16 @@ export class CharacterMotor implements IDisposable {
     const resolved = this.solver.resolve(this.rig.position, _desired);
     this.rig.position.copy(resolved.position);
 
-    this.state.velocity.y = resolved.grounded ? 0 : this.state.velocity.y;
-    this.state.grounded = resolved.grounded;
+    const shouldBufferJump = resolved.grounded && this._jumpBufferTimer >= 0 && this._jumpBufferTimer <= MovementConfig.jumpBufferTime;
 
-    if (resolved.grounded) {
+    if (shouldBufferJump) {
+      this._performJump();
+    } else {
+      this.state.velocity.y = resolved.grounded ? 0 : this.state.velocity.y;
+      this.state.grounded = resolved.grounded;
+    }
+
+    if (this.state.grounded) {
       if (!this._prevGrounded) {
         this._groundedTimer = 0;
       } else {
@@ -146,12 +156,34 @@ export class CharacterMotor implements IDisposable {
           this.bunnyHopCount = 0;
         }
       }
+      this._timeSinceLeftGround = 0;
+    } else {
+      this._timeSinceLeftGround += dt;
     }
-    this._prevGrounded = resolved.grounded;
+
+    if (!this.state.grounded && this._jumpBufferTimer >= 0) {
+      this._jumpBufferTimer += dt;
+      if (this._jumpBufferTimer > MovementConfig.jumpBufferTime) {
+        this._jumpBufferTimer = -1;
+      }
+    }
+
+    this._prevGrounded = this.state.grounded;
   }
 
   jump(): void {
-    if (!this.state.grounded) return;
+    const canCoyote = this.state.grounded || this._timeSinceLeftGround <= MovementConfig.coyoteTime;
+    if (!canCoyote) {
+      if (this._jumpBufferTimer < 0) {
+        this._jumpBufferTimer = 0;
+      }
+      return;
+    }
+    this._performJump();
+  }
+
+  private _performJump(): void {
+    this._jumpBufferTimer = -1;
 
     if (this.isSliding) {
       this.isSliding = false;
@@ -178,6 +210,7 @@ export class CharacterMotor implements IDisposable {
 
     this.state.velocity.y = MovementConfig.jumpImpulse;
     this.state.grounded = false;
+    this._timeSinceLeftGround = MovementConfig.coyoteTime + 1;
   }
 
   startSlide(): void {

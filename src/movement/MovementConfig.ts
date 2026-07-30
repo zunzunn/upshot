@@ -7,6 +7,8 @@ export const MovementConfig = {
   gravity: -30,
   groundFriction: 18,
   jumpImpulse: 11,
+  coyoteTime: 0.10,
+  jumpBufferTime: 0.10,
   bunnyHopWindow: 0.12,
   bunnyHopSpeedGain: 0.02,
   maxBunnyHopSpeed: 16,
