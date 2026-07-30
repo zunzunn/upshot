@@ -59,6 +59,12 @@ export class CharacterMotor implements IDisposable {
     this.state.grounded = resolved.grounded;
   }
 
+  jump(): void {
+    if (!this.state.grounded) return;
+    this.state.velocity.y = MovementConfig.jumpImpulse;
+    this.state.grounded = false;
+  }
+
   stop(): void {
     this.state.velocity.set(0, 0, 0);
   }
