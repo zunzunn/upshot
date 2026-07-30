@@ -2,51 +2,39 @@ import { Vector3 } from 'three';
 import type { CollisionWorld } from './CollisionWorld';
 import { AABB } from './AABB';
 
-const _dir = new Vector3();
-const _testPos = new Vector3();
+const _test = new Vector3();
 
 export class CollisionSolver {
-  private playerAABB: AABB;
+  private player: AABB;
 
   constructor(
     private world: CollisionWorld,
     private halfWidth: number,
     private height: number,
   ) {
-    this.playerAABB = new AABB(
+    this.player = new AABB(
       new Vector3(-halfWidth, 0, -halfWidth),
       new Vector3(halfWidth, height, halfWidth),
     );
   }
 
+  private test(feetX: number, feetZ: number, feetY: number): boolean {
+    this.player.setFromCenter(feetX, feetY, feetZ, this.halfWidth, this.height);
+    return this.world.checkOverlap(this.player, true);
+  }
+
   resolve(current: Vector3, desired: Vector3): Vector3 {
-    this.playerAABB.setFromCenter(desired.x, desired.y, desired.z, this.halfWidth, this.height);
+    const dx = desired.x - current.x;
+    const dz = desired.z - current.z;
 
-    if (!this.world.checkOverlap(this.playerAABB, true)) {
-      return desired;
-    }
+    if (dx === 0 && dz === 0) return current;
 
-    _dir.copy(desired).sub(current);
-    const len = _dir.length();
+    const allowX = dx !== 0 && !this.test(current.x + dx, current.z, current.y);
+    const resultX = current.x + (allowX ? dx : 0);
 
-    if (len === 0) return current;
+    const allowZ = dz !== 0 && !this.test(resultX, current.z + dz, current.y);
+    const resultZ = current.z + (allowZ ? dz : 0);
 
-    _dir.divideScalar(len);
-
-    let lo = 0;
-    let hi = len;
-
-    for (let i = 0; i < 10; i++) {
-      const t = (lo + hi) / 2;
-      _testPos.copy(current).addScaledVector(_dir, t);
-      this.playerAABB.setFromCenter(_testPos.x, _testPos.y, _testPos.z, this.halfWidth, this.height);
-      if (this.world.checkOverlap(this.playerAABB, true)) {
-        hi = t;
-      } else {
-        lo = t;
-      }
-    }
-
-    return _testPos.copy(current).addScaledVector(_dir, lo);
+    return _test.set(resultX, current.y, resultZ);
   }
 }
