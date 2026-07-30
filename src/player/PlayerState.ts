@@ -1,0 +1,9 @@
+import { Vector3 } from 'three';
+
+export class PlayerState {
+  isGrounded = true;
+  isMoving = false;
+  isJumping = false;
+  isSprinting = false;
+  readonly velocity = new Vector3(0, 0, 0);
+}

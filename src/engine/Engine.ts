@@ -11,6 +11,7 @@ import { PointerLockManager } from '../managers/PointerLockManager';
 import { MouseInputManager } from '../managers/MouseInputManager';
 import { CameraController } from './CameraController';
 import { InputService } from '../input/InputService';
+import { PlayerController } from '../player/PlayerController';
 import { DefaultScene } from '../scenes/DefaultScene';
 
 export class Engine {
@@ -21,6 +22,7 @@ export class Engine {
   private mouseInput!: MouseInputManager;
   private cameraController!: CameraController;
   private inputService!: InputService;
+  private playerController!: PlayerController;
   private playerRig!: Group;
   private yawPivot!: Group;
   private pitchPivot!: Group;
@@ -66,6 +68,9 @@ export class Engine {
     this.cameraController = new CameraController(this.yawPivot, this.pitchPivot);
     this.cameraController.init(initialYaw, initialPitch);
 
+    this.playerController = new PlayerController(this.playerRig, this.inputService);
+    this.playerController.init();
+
     this.debugOverlay = new DebugOverlay(this.renderer);
 
     this.gameLoop = new GameLoop();
@@ -78,6 +83,7 @@ export class Engine {
 
     this.gameLoop.register(this.debugOverlay);
     this.gameLoop.register(this.mouseInput);
+    this.gameLoop.register(this.playerController);
     this.gameLoop.register(this.inputService);
 
     EventBus.getInstance().on('tick', ({ deltaTime, elapsedTime }) => {
@@ -97,6 +103,7 @@ export class Engine {
     this.pointerLock.dispose();
     this.mouseInput.dispose();
     this.cameraController.dispose();
+    this.playerController.dispose();
     this.inputService.dispose();
   }
 }
