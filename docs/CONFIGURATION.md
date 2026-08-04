@@ -24,6 +24,7 @@ All constants in `src/movement/MovementConfig.ts`:
 | `wallRunGravityMultiplier` | 0.2 | Gravity multiplier during wall run |
 | `wallRunMinimumSpeed` | 7 | Minimum horizontal speed to activate wall run |
 | `wallRunMaxDuration` | 1.2 | Max wall run time in seconds |
+| `wallJumpPushForce` | 5 | Horizontal impulse magnitude on wall jump |
 
 ## Collision
 

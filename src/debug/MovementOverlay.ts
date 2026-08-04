@@ -83,7 +83,7 @@ export class MovementOverlay implements IUpdatable, IDisposable {
     this.lines[5].textContent = `Grounded: ${this.player.state.isGrounded}`;
     this.lines[6].textContent = `Sprinting: ${this.player.state.isSprinting}`;
     this.lines[7].textContent = `Bunny Hop: ${this.player.motor.bunnyHopCount}`;
-    this.lines[8].textContent = `WallRunning: ${this.player.motor.isWallRunning}`;
+    this.lines[8].textContent = `WallRunning: ${this.player.motor.isWallRunning} | WallJumpAvailable: ${this.player.state.canWallJump}`;
     this.lines[9].textContent = `WallRunTimer: ${this.player.motor.wallRunTimer.toFixed(2)}`;
 
     if (this.solver) {

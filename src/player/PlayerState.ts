@@ -7,5 +7,7 @@ export class PlayerState {
   isSprinting = false;
   isSliding = false;
   isWallRunning = false;
+  canWallJump = false;
+  readonly lastWallNormal = new Vector3(0, 0, 0);
   readonly velocity = new Vector3(0, 0, 0);
 }

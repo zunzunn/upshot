@@ -18,6 +18,7 @@ export class CharacterMotor implements IDisposable {
   isWallRunning = false;
   bunnyHopCount = 0;
   wallRunTimer = 0;
+  private hasWallJumpedThisRun = false;
   private readonly _wallNormal = new Vector3();
 
   constructor(
@@ -63,7 +64,7 @@ export class CharacterMotor implements IDisposable {
     if (this.isWallRunning) {
       this.wallRunTimer += dt;
 
-      if (this.state.grounded || !this.solver.isTouchingWall || !intent.jumpHeld
+      if (this.state.grounded || !this.solver.isTouchingWall
         || hSpeed < MovementConfig.wallRunMinimumSpeed
         || this.wallRunTimer > MovementConfig.wallRunMaxDuration) {
         this.isWallRunning = false;
@@ -74,6 +75,7 @@ export class CharacterMotor implements IDisposable {
     if (!this.isWallRunning && !this.state.grounded && intent.jumpHeld
       && hSpeed >= MovementConfig.wallRunMinimumSpeed && intent.forwardHeld && this.solver.isTouchingWall) {
       this.isWallRunning = true;
+      this.hasWallJumpedThisRun = false;
     }
 
     if (this.isWallRunning && this.solver.wallNormal) {
@@ -216,10 +218,24 @@ export class CharacterMotor implements IDisposable {
       }
     }
 
+    this.state.canWallJump = this.isWallRunning && !this.hasWallJumpedThisRun;
+    if (this.isWallRunning) {
+      this.state.lastWallNormal.copy(this._wallNormal);
+    }
+
     this._prevGrounded = this.state.grounded;
   }
 
+  get wallNormal(): Vector3 {
+    return this._wallNormal;
+  }
+
   jump(): void {
+    if (this.isWallRunning && !this.hasWallJumpedThisRun) {
+      this._performWallJump();
+      return;
+    }
+
     const canCoyote = this.state.grounded || this._timeSinceLeftGround <= MovementConfig.coyoteTime;
     if (!canCoyote) {
       if (this._jumpBufferTimer < 0) {
@@ -228,6 +244,23 @@ export class CharacterMotor implements IDisposable {
       return;
     }
     this._performJump();
+  }
+
+  private _performWallJump(): void {
+    this._jumpBufferTimer = -1;
+
+    this.state.velocity.y = MovementConfig.jumpImpulse;
+
+    const scale = 0.88;
+    this.state.velocity.x = this.state.velocity.x * scale + this._wallNormal.x * MovementConfig.wallJumpPushForce;
+    this.state.velocity.z = this.state.velocity.z * scale + this._wallNormal.z * MovementConfig.wallJumpPushForce;
+
+    this.isWallRunning = false;
+    this.wallRunTimer = 0;
+    this.hasWallJumpedThisRun = true;
+    this.state.canWallJump = false;
+    this.state.grounded = false;
+    this._timeSinceLeftGround = MovementConfig.coyoteTime + 1;
   }
 
   private _performJump(): void {

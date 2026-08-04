@@ -19,4 +19,5 @@ export const MovementConfig = {
   wallRunGravityMultiplier: 0.2,
   wallRunMinimumSpeed: 7,
   wallRunMaxDuration: 1.2,
+  wallJumpPushForce: 5,
 } as const;

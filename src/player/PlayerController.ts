@@ -86,5 +86,9 @@ export class PlayerController implements IUpdatable, IDisposable {
 
     this.motor.move(intent, deltaTime);
     state.isWallRunning = this.motor.isWallRunning;
+    state.canWallJump = this.motor.state.canWallJump;
+    if (this.motor.isWallRunning) {
+      state.lastWallNormal.copy(this.motor.wallNormal);
+    }
   }
 }

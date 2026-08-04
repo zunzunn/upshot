@@ -6,4 +6,6 @@ export class MovementState {
   wishSpeed = 0;
   grounded = false;
   readonly groundNormal = new Vector3(0, 1, 0);
+  canWallJump = false;
+  readonly lastWallNormal = new Vector3(0, 0, 0);
 }
