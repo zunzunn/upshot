@@ -149,9 +149,22 @@ export class CharacterMotor implements IDisposable {
         }
       }
     } else if (this.isWallRunning) {
+      const hSpeed = Math.sqrt(
+        this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
+      );
       const dot = this.state.velocity.x * this._wallNormal.x + this.state.velocity.z * this._wallNormal.z;
-      this.state.velocity.x -= this._wallNormal.x * dot;
-      this.state.velocity.z -= this._wallNormal.z * dot;
+      if (dot < 0) {
+        this.state.velocity.x -= this._wallNormal.x * dot;
+        this.state.velocity.z -= this._wallNormal.z * dot;
+        const newHSpeed = Math.sqrt(
+          this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
+        );
+        if (newHSpeed > 0.0001 && hSpeed > 0) {
+          const scale = hSpeed / newHSpeed;
+          this.state.velocity.x *= scale;
+          this.state.velocity.z *= scale;
+        }
+      }
     } else if (intent.speed > 0) {
       const wishdir = intent.direction;
       const wishspeed = intent.speed;
@@ -170,7 +183,7 @@ export class CharacterMotor implements IDisposable {
         this.state.velocity.z * dt,
       ));
 
-    const resolved = this.solver.resolve(this.rig.position, _desired);
+    const resolved = this.solver.resolve(this.rig.position, _desired, this.isWallRunning);
     this.rig.position.copy(resolved.position);
 
     const shouldBufferJump = resolved.grounded && this._jumpBufferTimer >= 0 && this._jumpBufferTimer <= MovementConfig.jumpBufferTime;

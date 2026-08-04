@@ -1,5 +1,7 @@
 import type { IUpdatable, IDisposable } from '../types';
 import type { PlayerController } from '../player/PlayerController';
+import type { Renderer } from '../engine/Renderer';
+import type { CollisionSolver } from '../collision/CollisionSolver';
 
 export class MovementOverlay implements IUpdatable, IDisposable {
   private el: HTMLDivElement;
@@ -10,25 +12,30 @@ export class MovementOverlay implements IUpdatable, IDisposable {
   private currentFps = 0;
   private onKeyDown: (e: KeyboardEvent) => void;
 
-  constructor(private player: PlayerController) {
+  constructor(
+    private player: PlayerController,
+    private renderer?: Renderer,
+    private solver?: CollisionSolver,
+  ) {
     this.el = document.createElement('div');
     this.el.style.cssText = [
       'position:fixed',
-      'top:0',
-      'left:0',
+      'top:8px',
+      'left:8px',
       'padding:8px 12px',
       'font-family:monospace',
       'font-size:12px',
-      'line-height:1.6',
+      'line-height:1.5',
       'color:#0f0',
-      'background:rgba(0,0,0,0.75)',
+      'background:rgba(0,0,0,0.85)',
+      'border-radius:4px',
       'z-index:9999',
       'pointer-events:none',
       'user-select:none',
       'display:none',
     ].join(';');
 
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 11; i++) {
       const line = document.createElement('div');
       this.el.appendChild(line);
       this.lines.push(line);
@@ -56,20 +63,37 @@ export class MovementOverlay implements IUpdatable, IDisposable {
       this.fpsAccum = 0;
     }
 
+    const frameMs = dt * 1000;
     const v = this.player.motor.state.velocity;
     const hSpeed = Math.sqrt(v.x * v.x + v.z * v.z);
     const tSpeed = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
 
-    this.lines[0].textContent = `FPS: ${this.currentFps}`;
-    this.lines[1].textContent = `H Speed: ${hSpeed.toFixed(2)}`;
-    this.lines[2].textContent = `T Speed: ${tSpeed.toFixed(2)}`;
-    this.lines[3].textContent = `V Vel: ${v.y.toFixed(2)}`;
+    this.lines[0].textContent = `FPS: ${this.currentFps} | Frame: ${frameMs.toFixed(2)}ms`;
+
+    if (this.renderer) {
+      const info = this.renderer.info;
+      this.lines[1].textContent = `Render: DC: ${info.render.calls} | Tri: ${info.render.triangles} | Geom: ${info.memory.geometries} | Tex: ${info.memory.textures}`;
+    } else {
+      this.lines[1].textContent = '';
+    }
+
+    this.lines[2].textContent = `HorizontalSpeed: ${hSpeed.toFixed(2)}`;
+    this.lines[3].textContent = `T Speed: ${tSpeed.toFixed(2)} | V Vel: ${v.y.toFixed(2)}`;
     this.lines[4].textContent = `Sliding: ${this.player.state.isSliding}`;
     this.lines[5].textContent = `Grounded: ${this.player.state.isGrounded}`;
     this.lines[6].textContent = `Sprinting: ${this.player.state.isSprinting}`;
     this.lines[7].textContent = `Bunny Hop: ${this.player.motor.bunnyHopCount}`;
     this.lines[8].textContent = `WallRunning: ${this.player.motor.isWallRunning}`;
     this.lines[9].textContent = `WallRunTimer: ${this.player.motor.wallRunTimer.toFixed(2)}`;
+
+    if (this.solver) {
+      const n = this.solver.wallNormal;
+      this.lines[10].textContent = this.solver.isTouchingWall
+        ? `TouchingWall: true | WallNormal: (${n ? n.x.toFixed(2) : '0'}, ${n ? n.y.toFixed(2) : '0'}, ${n ? n.z.toFixed(2) : '0'})`
+        : 'TouchingWall: false';
+    } else {
+      this.lines[10].textContent = '';
+    }
   }
 
   dispose(): void {

@@ -40,8 +40,9 @@ export class CollisionSolver {
     return this.world.checkOverlap(this.player, false);
   }
 
-  checkWallContact(x: number, y: number, z: number): Vector3 | null {
-    const nudge = this.halfWidth + 0.001;
+  checkWallContact(x: number, y: number, z: number, wallRunActive = false): Vector3 | null {
+    const margin = wallRunActive ? 0.05 : 0.02;
+    const nudge = this.halfWidth + margin;
     if (this.test(x + nudge, y, z, false)) return _wallResult.set(-1, 0, 0);
     if (this.test(x - nudge, y, z, false)) return _wallResult.set( 1, 0, 0);
     if (this.test(x, y, z + nudge, false)) return _wallResult.set(0, 0, -1);
@@ -52,6 +53,7 @@ export class CollisionSolver {
   resolve(
     current: Vector3,
     desired: Vector3,
+    wallRunActive = false,
   ): { position: Vector3; grounded: boolean } {
     const dx = desired.x - current.x;
     const dy = desired.y - current.y;
@@ -81,7 +83,7 @@ export class CollisionSolver {
       resultZ = current.z + (allowZ ? dz : 0);
     }
 
-    const wallN = this.checkWallContact(resultX, resultY, resultZ);
+    const wallN = this.checkWallContact(resultX, resultY, resultZ, wallRunActive);
     if (wallN) {
       this.isTouchingWall = true;
       if (!this.wallNormal) this.wallNormal = new Vector3();
