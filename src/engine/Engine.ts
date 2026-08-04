@@ -73,15 +73,15 @@ export class Engine {
     const initialYaw = Math.atan2(-dir.x, -dir.z);
     const initialPitch = Math.atan2(dir.y, hDist);
 
-    this.cameraController = new CameraController(this.yawPivot, this.pitchPivot);
-    this.cameraController.init(initialYaw, initialPitch);
-
     this.collisionWorld = new CollisionWorld();
     this.collisionWorld.populateFromScene(scene.threeScene);
     this.collisionSolver = new CollisionSolver(this.collisionWorld, 0.3, 1.8);
 
     this.playerController = new PlayerController(this.playerRig, this.yawPivot, this.inputService, this.collisionSolver);
     this.playerController.init();
+
+    this.cameraController = new CameraController(this.yawPivot, this.pitchPivot, this.renderer.camera, this.playerController);
+    this.cameraController.init(initialYaw, initialPitch);
 
     this.debugOverlay = new DebugOverlay(this.renderer, this.collisionSolver);
     this.movementOverlay = new MovementOverlay(this.playerController, this.renderer, this.collisionSolver);
@@ -97,6 +97,7 @@ export class Engine {
     this.gameLoop.register(this.debugOverlay);
     this.gameLoop.register(this.mouseInput);
     this.gameLoop.register(this.playerController);
+    this.gameLoop.register(this.cameraController);
     this.gameLoop.register(this.movementOverlay);
     this.gameLoop.register(this.inputService);
 
