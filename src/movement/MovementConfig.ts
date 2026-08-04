@@ -11,7 +11,7 @@ export const MovementConfig = {
   jumpBufferTime: 0.10,
   bunnyHopWindow: 0.12,
   bunnyHopSpeedGain: 0.02,
-  maxBunnyHopSpeed: 16,
+  maxBunnyHopSpeed: 12,
   slideInitialBoost: 1.15,
   slideFriction: 2.5,
   slideMinSpeed: 2.5,
