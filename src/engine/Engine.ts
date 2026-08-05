@@ -17,6 +17,8 @@ import { CollisionWorld } from '../collision/CollisionWorld';
 import { CollisionSolver } from '../collision/CollisionSolver';
 import { MovementPlayground } from '../scenes/MovementPlayground';
 
+import { WeaponManager } from '../weapons/WeaponManager';
+
 export class Engine {
   private renderer!: Renderer;
   private gameLoop!: GameLoop;
@@ -27,6 +29,7 @@ export class Engine {
   private cameraController!: CameraController;
   private inputService!: InputService;
   private playerController!: PlayerController;
+  private weaponManager!: WeaponManager;
   private collisionWorld!: CollisionWorld;
   private collisionSolver!: CollisionSolver;
   private playerRig!: Group;
@@ -50,6 +53,8 @@ export class Engine {
 
     this.inputService = InputService.getInstance();
     this.inputService.init();
+
+    this.weaponManager = new WeaponManager();
 
     const scene = new MovementPlayground();
     SceneManager.getInstance().add('playground', scene);
@@ -105,6 +110,7 @@ export class Engine {
     this.gameLoop.register(this.mouseInput);
     this.gameLoop.register(this.playerController);
     this.gameLoop.register(this.cameraController);
+    this.gameLoop.register(this.weaponManager);
     this.gameLoop.register(this.movementOverlay);
     this.gameLoop.register(this.inputService);
 
@@ -127,6 +133,7 @@ export class Engine {
     this.mouseInput.dispose();
     this.cameraController.dispose();
     this.playerController.dispose();
+    this.weaponManager.dispose();
     this.inputService.dispose();
   }
 }
