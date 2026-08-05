@@ -1,4 +1,4 @@
-import { Group, Vector3 } from 'three';
+import { Group, PerspectiveCamera, Vector3 } from 'three';
 import type { IDisposable } from '../types';
 import { MovementState } from './MovementState';
 import { MovementConfig } from './MovementConfig';
@@ -8,6 +8,7 @@ import type { CollisionSolver } from '../collision/CollisionSolver';
 const _desired = new Vector3();
 const _pullDir = new Vector3();
 const _eyePos = new Vector3();
+const _dashDir = new Vector3();
 
 export class CharacterMotor implements IDisposable {
   readonly state = new MovementState();
@@ -22,6 +23,10 @@ export class CharacterMotor implements IDisposable {
   grappleTimer = 0;
   grappleDistance = 0;
   readonly grapplePoint = new Vector3();
+  isDashing = false;
+  dashTimer = 0;
+  dashCooldownTimer = 0;
+  dashAvailable = true;
   bunnyHopCount = 0;
   wallRunTimer = 0;
   private hasWallJumpedThisRun = false;
@@ -34,6 +39,10 @@ export class CharacterMotor implements IDisposable {
 
   dispose(): void {
     this.stopGrapple();
+    this.isDashing = false;
+    this.dashTimer = 0;
+    this.dashCooldownTimer = 0;
+    this.dashAvailable = true;
     this.state.velocity.set(0, 0, 0);
     this.state.wishDirection.set(0, 0, 0);
     this.state.wishSpeed = 0;
@@ -45,6 +54,28 @@ export class CharacterMotor implements IDisposable {
     this.wallRunTimer = 0;
     this._timeSinceLeftGround = 0;
     this._jumpBufferTimer = -1;
+  }
+
+  dash(intent: MovementIntent, camera?: PerspectiveCamera): boolean {
+    if (this.state.grounded || !this.dashAvailable || this.dashCooldownTimer > 0 || this.isDashing) {
+      return false;
+    }
+
+    this.isDashing = true;
+    this.dashTimer = 0;
+    this.dashAvailable = false;
+    this.dashCooldownTimer = MovementConfig.dashCooldown;
+
+    if (intent.speed > 0 && intent.direction.lengthSq() > 0.001) {
+      _dashDir.copy(intent.direction).normalize();
+    } else if (camera) {
+      camera.getWorldDirection(_dashDir).normalize();
+    } else {
+      _dashDir.set(0, 0, -1);
+    }
+
+    this.state.velocity.addScaledVector(_dashDir, MovementConfig.dashForce);
+    return true;
   }
 
   startGrapple(point: Vector3): void {
@@ -82,6 +113,17 @@ export class CharacterMotor implements IDisposable {
   }
 
   move(intent: MovementIntent, dt: number, isGrappleHeld = false): void {
+    if (this.dashCooldownTimer > 0) {
+      this.dashCooldownTimer = Math.max(0, this.dashCooldownTimer - dt);
+    }
+
+    if (this.isDashing) {
+      this.dashTimer += dt;
+      if (this.dashTimer >= MovementConfig.dashDuration) {
+        this.isDashing = false;
+      }
+    }
+
     if (this.isGrappling) {
       _eyePos.set(this.rig.position.x, this.rig.position.y + 1.8, this.rig.position.z);
       this.grappleTimer += dt;
@@ -121,7 +163,9 @@ export class CharacterMotor implements IDisposable {
       this._wallNormal.copy(this.solver.wallNormal);
     }
 
-    if (this.isWallRunning) {
+    if (this.isDashing) {
+      // Gravity ignored during dash
+    } else if (this.isWallRunning) {
       this.state.velocity.y += MovementConfig.gravity * MovementConfig.wallRunGravityMultiplier * dt;
     } else if (!this.state.grounded) {
       this.state.velocity.y += MovementConfig.gravity * dt;
@@ -237,6 +281,11 @@ export class CharacterMotor implements IDisposable {
     }
 
     if (this.state.grounded) {
+      this.dashAvailable = true;
+      if (this.isDashing) {
+        this.isDashing = false;
+      }
+
       if (!this._prevGrounded) {
         this._groundedTimer = 0;
       } else {
@@ -261,6 +310,10 @@ export class CharacterMotor implements IDisposable {
     if (this.isWallRunning) {
       this.state.lastWallNormal.copy(this._wallNormal);
     }
+
+    this.state.isDashing = this.isDashing;
+    this.state.dashAvailable = this.dashAvailable;
+    this.state.dashCooldown = this.dashCooldownTimer;
 
     this._prevGrounded = this.state.grounded;
   }

@@ -11,5 +11,8 @@ export class MovementState {
   isGrappling = false;
   grappleDistance = 0;
   readonly grapplePoint = new Vector3(0, 0, 0);
+  isDashing = false;
+  dashAvailable = true;
+  dashCooldown = 0;
 }
 

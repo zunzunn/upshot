@@ -10,7 +10,7 @@ export const DefaultBindings: BindingMap = {
   [Actions.jump]: 'Space',
   [Actions.sprint]: 'ShiftLeft',
   [Actions.crouch]: 'KeyC',
-  [Actions.dash]: 'KeyQ',
+  [Actions.dash]: 'ShiftLeft',
   [Actions.ability]: 'KeyE',
   [Actions.fire]: 'Mouse0',
   [Actions.ads]: 'Mouse2',

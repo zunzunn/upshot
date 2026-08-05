@@ -110,6 +110,10 @@ export class PlayerController implements IUpdatable, IDisposable {
       this.motor.jump();
     }
 
+    if (!state.isGrounded && (input.wasActionPressed(Actions.dash) || input.wasActionPressed(Actions.sprint))) {
+      this.motor.dash(intent, this.camera);
+    }
+
     if (moving) {
       const yaw = this.yawPivot.rotation.y;
       const sin = Math.sin(yaw);
@@ -131,6 +135,9 @@ export class PlayerController implements IUpdatable, IDisposable {
     state.canWallJump = this.motor.state.canWallJump;
     state.isGrappling = this.motor.isGrappling;
     state.grappleDistance = this.motor.grappleDistance;
+    state.isDashing = this.motor.isDashing;
+    state.dashAvailable = this.motor.dashAvailable;
+    state.dashCooldown = this.motor.dashCooldownTimer;
     if (this.motor.isWallRunning) {
       state.lastWallNormal.copy(this.motor.wallNormal);
     }

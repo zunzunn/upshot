@@ -23,5 +23,8 @@ export const MovementConfig = {
   grappleRange: 30,
   grapplePullForce: 35,
   grappleMaxTime: 2.0,
+  dashForce: 10,
+  dashDuration: 0.15,
+  dashCooldown: 0.75,
 } as const;
 
