@@ -1,4 +1,4 @@
-import { Group, Vector3 } from 'three';
+import { Group, Mesh, Object3D, PerspectiveCamera, Raycaster, Scene, Vector3 } from 'three';
 import type { IUpdatable, IDisposable } from '../types';
 import type { InputService } from '../input/InputService';
 import { Actions } from '../input/InputActions';
@@ -10,17 +10,22 @@ import type { CollisionSolver } from '../collision/CollisionSolver';
 
 const _wish = new Vector3();
 const _right = new Vector3();
+const _cameraPos = new Vector3();
+const _cameraDir = new Vector3();
 
 export class PlayerController implements IUpdatable, IDisposable {
   readonly state = new PlayerState();
   readonly motor: CharacterMotor;
   private readonly intent = new MovementIntent();
+  private readonly raycaster = new Raycaster();
 
   constructor(
     private rig: Group,
     private yawPivot: Group,
     private input: InputService,
     solver: CollisionSolver,
+    private camera?: PerspectiveCamera,
+    private scene?: Scene,
   ) {
     this.motor = new CharacterMotor(this.rig, solver);
   }
@@ -32,10 +37,47 @@ export class PlayerController implements IUpdatable, IDisposable {
     this.motor.dispose();
   }
 
+  private tryStartGrapple(): void {
+    if (!this.camera || !this.scene) return;
+
+    this.camera.getWorldPosition(_cameraPos);
+    this.camera.getWorldDirection(_cameraDir);
+
+    this.raycaster.set(_cameraPos, _cameraDir);
+    this.raycaster.far = MovementConfig.grappleRange;
+
+    const intersects = this.raycaster.intersectObjects(this.scene.children, true);
+
+    for (const hit of intersects) {
+      if (hit.object instanceof Mesh) {
+        let parent: Object3D | null = hit.object;
+        let isPlayer = false;
+        while (parent) {
+          if (parent === this.rig) {
+            isPlayer = true;
+            break;
+          }
+          parent = parent.parent;
+        }
+
+        if (!isPlayer) {
+          this.motor.startGrapple(hit.point);
+          break;
+        }
+      }
+    }
+  }
+
   update(deltaTime: number, _elapsedTime: number): void {
     const input = this.input;
     const state = this.state;
     const intent = this.intent;
+
+    const grappleHeld = input.isActionPressed(Actions.grapple);
+
+    if (input.wasActionPressed(Actions.grapple) && !this.motor.isGrappling) {
+      this.tryStartGrapple();
+    }
 
     let forward = 0;
     let strafe = 0;
@@ -84,9 +126,11 @@ export class PlayerController implements IUpdatable, IDisposable {
       intent.speed = 0;
     }
 
-    this.motor.move(intent, deltaTime);
+    this.motor.move(intent, deltaTime, grappleHeld);
     state.isWallRunning = this.motor.isWallRunning;
     state.canWallJump = this.motor.state.canWallJump;
+    state.isGrappling = this.motor.isGrappling;
+    state.grappleDistance = this.motor.grappleDistance;
     if (this.motor.isWallRunning) {
       state.lastWallNormal.copy(this.motor.wallNormal);
     }

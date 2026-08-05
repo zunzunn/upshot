@@ -12,6 +12,7 @@ export const Actions = {
   ads: 'ads',
   reload: 'reload',
   interact: 'interact',
+  grapple: 'grapple',
 } as const;
 
 export type Action = typeof Actions[keyof typeof Actions];

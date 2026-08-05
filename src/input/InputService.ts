@@ -29,6 +29,7 @@ export class InputService implements IUpdatable, IDisposable {
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('mousedown', this.onMouseDown);
     window.addEventListener('mouseup', this.onMouseUp);
+    window.addEventListener('contextmenu', this.onContextMenu);
   }
 
   dispose(): void {
@@ -39,11 +40,16 @@ export class InputService implements IUpdatable, IDisposable {
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('mousedown', this.onMouseDown);
     window.removeEventListener('mouseup', this.onMouseUp);
+    window.removeEventListener('contextmenu', this.onContextMenu);
 
     this.pressed.clear();
     this.justPressed.clear();
     this.justReleased.clear();
   }
+
+  private onContextMenu = (e: MouseEvent): void => {
+    e.preventDefault();
+  };
 
   isActionPressed(action: Action): boolean {
     return this.pressed.has(this.bindings[action]);

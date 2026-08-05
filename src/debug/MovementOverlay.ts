@@ -35,7 +35,7 @@ export class MovementOverlay implements IUpdatable, IDisposable {
       'display:none',
     ].join(';');
 
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < 13; i++) {
       const line = document.createElement('div');
       this.el.appendChild(line);
       this.lines.push(line);
@@ -94,6 +94,9 @@ export class MovementOverlay implements IUpdatable, IDisposable {
     } else {
       this.lines[10].textContent = '';
     }
+
+    this.lines[11].textContent = `Grappling: ${this.player.state.isGrappling}`;
+    this.lines[12].textContent = `GrappleDistance: ${this.player.state.grappleDistance.toFixed(2)}`;
   }
 
   dispose(): void {

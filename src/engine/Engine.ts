@@ -77,7 +77,14 @@ export class Engine {
     this.collisionWorld.populateFromScene(scene.threeScene);
     this.collisionSolver = new CollisionSolver(this.collisionWorld, 0.3, 1.8);
 
-    this.playerController = new PlayerController(this.playerRig, this.yawPivot, this.inputService, this.collisionSolver);
+    this.playerController = new PlayerController(
+      this.playerRig,
+      this.yawPivot,
+      this.inputService,
+      this.collisionSolver,
+      this.renderer.camera,
+      scene.threeScene,
+    );
     this.playerController.init();
 
     this.cameraController = new CameraController(this.yawPivot, this.pitchPivot, this.renderer.camera, this.playerController);

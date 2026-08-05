@@ -8,6 +8,8 @@ export class PlayerState {
   isSliding = false;
   isWallRunning = false;
   canWallJump = false;
+  isGrappling = false;
+  grappleDistance = 0;
   readonly lastWallNormal = new Vector3(0, 0, 0);
   readonly velocity = new Vector3(0, 0, 0);
 }

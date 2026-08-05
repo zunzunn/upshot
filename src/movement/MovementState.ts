@@ -8,4 +8,8 @@ export class MovementState {
   readonly groundNormal = new Vector3(0, 1, 0);
   canWallJump = false;
   readonly lastWallNormal = new Vector3(0, 0, 0);
+  isGrappling = false;
+  grappleDistance = 0;
+  readonly grapplePoint = new Vector3(0, 0, 0);
 }
+

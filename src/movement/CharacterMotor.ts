@@ -6,6 +6,8 @@ import type { MovementIntent } from './MovementIntent';
 import type { CollisionSolver } from '../collision/CollisionSolver';
 
 const _desired = new Vector3();
+const _pullDir = new Vector3();
+const _eyePos = new Vector3();
 
 export class CharacterMotor implements IDisposable {
   readonly state = new MovementState();
@@ -16,6 +18,10 @@ export class CharacterMotor implements IDisposable {
   private _jumpBufferTimer = -1;
   isSliding = false;
   isWallRunning = false;
+  isGrappling = false;
+  grappleTimer = 0;
+  grappleDistance = 0;
+  readonly grapplePoint = new Vector3();
   bunnyHopCount = 0;
   wallRunTimer = 0;
   private hasWallJumpedThisRun = false;
@@ -27,6 +33,7 @@ export class CharacterMotor implements IDisposable {
   ) {}
 
   dispose(): void {
+    this.stopGrapple();
     this.state.velocity.set(0, 0, 0);
     this.state.wishDirection.set(0, 0, 0);
     this.state.wishSpeed = 0;
@@ -38,6 +45,24 @@ export class CharacterMotor implements IDisposable {
     this.wallRunTimer = 0;
     this._timeSinceLeftGround = 0;
     this._jumpBufferTimer = -1;
+  }
+
+  startGrapple(point: Vector3): void {
+    this.isGrappling = true;
+    this.grappleTimer = 0;
+    this.grapplePoint.copy(point);
+    this.isWallRunning = false;
+    this.isSliding = false;
+    this.state.isGrappling = true;
+    this.state.grapplePoint.copy(point);
+  }
+
+  stopGrapple(): void {
+    this.isGrappling = false;
+    this.grappleTimer = 0;
+    this.grappleDistance = 0;
+    this.state.isGrappling = false;
+    this.state.grappleDistance = 0;
   }
 
   getPosition(): Vector3 {
@@ -56,7 +81,21 @@ export class CharacterMotor implements IDisposable {
     this.state.velocity.set(x, y, z);
   }
 
-  move(intent: MovementIntent, dt: number): void {
+  move(intent: MovementIntent, dt: number, isGrappleHeld = false): void {
+    if (this.isGrappling) {
+      _eyePos.set(this.rig.position.x, this.rig.position.y + 1.8, this.rig.position.z);
+      this.grappleTimer += dt;
+      this.grappleDistance = _eyePos.distanceTo(this.grapplePoint);
+      this.state.grappleDistance = this.grappleDistance;
+
+      if (!isGrappleHeld || this.grappleDistance <= 2.0 || this.grappleTimer >= MovementConfig.grappleMaxTime) {
+        this.stopGrapple();
+      } else {
+        _pullDir.subVectors(this.grapplePoint, _eyePos).normalize();
+        this.state.velocity.addScaledVector(_pullDir, MovementConfig.grapplePullForce * dt);
+      }
+    }
+
     const hSpeed = Math.sqrt(
       this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
     );

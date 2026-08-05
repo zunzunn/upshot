@@ -20,4 +20,8 @@ export const MovementConfig = {
   wallRunMinimumSpeed: 7,
   wallRunMaxDuration: 1.2,
   wallJumpPushForce: 5,
+  grappleRange: 30,
+  grapplePullForce: 35,
+  grappleMaxTime: 2.0,
 } as const;
+

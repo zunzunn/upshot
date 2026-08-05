@@ -16,4 +16,5 @@ export const DefaultBindings: BindingMap = {
   [Actions.ads]: 'Mouse2',
   [Actions.reload]: 'KeyR',
   [Actions.interact]: 'KeyF',
+  [Actions.grapple]: 'Mouse2',
 };
