@@ -4,17 +4,17 @@ import { MovementState } from './MovementState';
 import { MovementConfig } from './MovementConfig';
 import type { MovementIntent } from './MovementIntent';
 import type { CollisionSolver } from '../collision/CollisionSolver';
+import { MovementStateMachine } from './MovementStateMachine';
 
 const _desired = new Vector3();
-const _pullDir = new Vector3();
-const _eyePos = new Vector3();
 const _dashDir = new Vector3();
 
 export class CharacterMotor implements IDisposable {
   readonly state = new MovementState();
+  readonly stateMachine: MovementStateMachine;
   private _groundedTimer = 0;
   private _prevGrounded = false;
-  private _slideDuration = 0;
+  slideDuration = 0;
   private _timeSinceLeftGround = 0;
   private _jumpBufferTimer = -1;
   isSliding = false;
@@ -29,13 +29,15 @@ export class CharacterMotor implements IDisposable {
   dashAvailable = true;
   bunnyHopCount = 0;
   wallRunTimer = 0;
-  private hasWallJumpedThisRun = false;
+  hasWallJumpedThisRun = false;
   private readonly _wallNormal = new Vector3();
 
   constructor(
-    private rig: Group,
-    private solver: CollisionSolver,
-  ) {}
+    public rig: Group,
+    public solver: CollisionSolver,
+  ) {
+    this.stateMachine = new MovementStateMachine(this);
+  }
 
   dispose(): void {
     this.stopGrapple();
@@ -50,7 +52,7 @@ export class CharacterMotor implements IDisposable {
     this.state.groundNormal.set(0, 1, 0);
     this.isSliding = false;
     this.isWallRunning = false;
-    this._slideDuration = 0;
+    this.slideDuration = 0;
     this.wallRunTimer = 0;
     this._timeSinceLeftGround = 0;
     this._jumpBufferTimer = -1;
@@ -61,7 +63,6 @@ export class CharacterMotor implements IDisposable {
       return false;
     }
 
-    this.isDashing = true;
     this.dashTimer = 0;
     this.dashAvailable = false;
     this.dashCooldownTimer = MovementConfig.dashCooldown;
@@ -75,25 +76,20 @@ export class CharacterMotor implements IDisposable {
     }
 
     this.state.velocity.addScaledVector(_dashDir, MovementConfig.dashForce);
+    this.stateMachine.transitionTo('Dashing');
     return true;
   }
 
   startGrapple(point: Vector3): void {
-    this.isGrappling = true;
-    this.grappleTimer = 0;
     this.grapplePoint.copy(point);
-    this.isWallRunning = false;
-    this.isSliding = false;
-    this.state.isGrappling = true;
     this.state.grapplePoint.copy(point);
+    this.stateMachine.transitionTo('Grappling');
   }
 
   stopGrapple(): void {
-    this.isGrappling = false;
-    this.grappleTimer = 0;
-    this.grappleDistance = 0;
-    this.state.isGrappling = false;
-    this.state.grappleDistance = 0;
+    if (this.stateMachine.activeStateId === 'Grappling') {
+      this.stateMachine.transitionTo(this.state.grounded ? 'Grounded' : 'Airborne');
+    }
   }
 
   getPosition(): Vector3 {
@@ -117,148 +113,7 @@ export class CharacterMotor implements IDisposable {
       this.dashCooldownTimer = Math.max(0, this.dashCooldownTimer - dt);
     }
 
-    if (this.isDashing) {
-      this.dashTimer += dt;
-      if (this.dashTimer >= MovementConfig.dashDuration) {
-        this.isDashing = false;
-      }
-    }
-
-    if (this.isGrappling) {
-      _eyePos.set(this.rig.position.x, this.rig.position.y + 1.8, this.rig.position.z);
-      this.grappleTimer += dt;
-      this.grappleDistance = _eyePos.distanceTo(this.grapplePoint);
-      this.state.grappleDistance = this.grappleDistance;
-
-      if (!isGrappleHeld || this.grappleDistance <= 2.0 || this.grappleTimer >= MovementConfig.grappleMaxTime) {
-        this.stopGrapple();
-      } else {
-        _pullDir.subVectors(this.grapplePoint, _eyePos).normalize();
-        this.state.velocity.addScaledVector(_pullDir, MovementConfig.grapplePullForce * dt);
-      }
-    }
-
-    const hSpeed = Math.sqrt(
-      this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
-    );
-
-    if (this.isWallRunning) {
-      this.wallRunTimer += dt;
-
-      if (this.state.grounded || !this.solver.isTouchingWall
-        || hSpeed < MovementConfig.wallRunMinimumSpeed
-        || this.wallRunTimer > MovementConfig.wallRunMaxDuration) {
-        this.isWallRunning = false;
-        this.wallRunTimer = 0;
-      }
-    }
-
-    if (!this.isWallRunning && !this.state.grounded && intent.jumpHeld
-      && hSpeed >= MovementConfig.wallRunMinimumSpeed && intent.forwardHeld && this.solver.isTouchingWall) {
-      this.isWallRunning = true;
-      this.hasWallJumpedThisRun = false;
-    }
-
-    if (this.isWallRunning && this.solver.wallNormal) {
-      this._wallNormal.copy(this.solver.wallNormal);
-    }
-
-    if (this.isDashing) {
-      // Gravity ignored during dash
-    } else if (this.isWallRunning) {
-      this.state.velocity.y += MovementConfig.gravity * MovementConfig.wallRunGravityMultiplier * dt;
-    } else if (!this.state.grounded) {
-      this.state.velocity.y += MovementConfig.gravity * dt;
-    }
-
-    this.state.wishDirection.copy(intent.direction);
-    this.state.wishSpeed = intent.speed;
-
-    if (this.state.grounded) {
-      if (this.isSliding) {
-        this._slideDuration += dt;
-      }
-
-      if (this.isSliding) {
-        const hSpeed = Math.sqrt(
-          this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
-        );
-
-        if (hSpeed < MovementConfig.slideMinSpeed || this._slideDuration > MovementConfig.slideMaxDuration) {
-          this.isSliding = false;
-          this._slideDuration = 0;
-        } else {
-          if (intent.speed > 0 && hSpeed > 0.01) {
-            const steerForce = MovementConfig.groundAcceleration * 0.15 * dt;
-            this.state.velocity.x += intent.direction.x * steerForce;
-            this.state.velocity.z += intent.direction.z * steerForce;
-            const newHSpeed = Math.sqrt(
-              this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
-            );
-            if (newHSpeed > 0.01) {
-              const scale = hSpeed / newHSpeed;
-              this.state.velocity.x *= scale;
-              this.state.velocity.z *= scale;
-            }
-          }
-
-          if (hSpeed > 0) {
-            const drop = MovementConfig.slideFriction * dt;
-            const newSpeed = Math.max(0, hSpeed - drop);
-            const scale = newSpeed / hSpeed;
-            this.state.velocity.x *= scale;
-            this.state.velocity.z *= scale;
-          }
-        }
-      } else if (intent.speed > 0) {
-        const targetX = intent.direction.x * intent.speed;
-        const targetZ = intent.direction.z * intent.speed;
-        const maxDelta = MovementConfig.groundAcceleration * dt;
-
-        const dx = targetX - this.state.velocity.x;
-        const dz = targetZ - this.state.velocity.z;
-
-        this.state.velocity.x += Math.sign(dx) * Math.min(Math.abs(dx), maxDelta);
-        this.state.velocity.z += Math.sign(dz) * Math.min(Math.abs(dz), maxDelta);
-      } else {
-        const speed = Math.sqrt(
-          this.state.velocity.x * this.state.velocity.x +
-          this.state.velocity.z * this.state.velocity.z,
-        );
-        if (speed > 0) {
-          const drop = speed * MovementConfig.groundFriction * dt;
-          const newSpeed = Math.max(0, speed - drop);
-          const scale = newSpeed / speed;
-          this.state.velocity.x *= scale;
-          this.state.velocity.z *= scale;
-        }
-      }
-    } else if (this.isWallRunning) {
-      const hSpeed = Math.sqrt(
-        this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
-      );
-      const dot = this.state.velocity.x * this._wallNormal.x + this.state.velocity.z * this._wallNormal.z;
-      if (dot < 0) {
-        this.state.velocity.x -= this._wallNormal.x * dot;
-        this.state.velocity.z -= this._wallNormal.z * dot;
-        const newHSpeed = Math.sqrt(
-          this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
-        );
-        if (newHSpeed > 0.0001 && hSpeed > 0) {
-          const scale = hSpeed / newHSpeed;
-          this.state.velocity.x *= scale;
-          this.state.velocity.z *= scale;
-        }
-      }
-    } else if (intent.speed > 0) {
-      const wishdir = intent.direction;
-      const wishspeed = intent.speed;
-      const currentSpeed = this.state.velocity.x * wishdir.x + this.state.velocity.z * wishdir.z;
-      const addSpeed = Math.max(0, wishspeed - currentSpeed);
-      const accelSpeed = Math.min(addSpeed, MovementConfig.airAcceleration * dt * wishspeed);
-      this.state.velocity.x += wishdir.x * accelSpeed;
-      this.state.velocity.z += wishdir.z * accelSpeed;
-    }
+    this.stateMachine.update(intent, dt, { dt, isGrappleHeld });
 
     _desired
       .copy(this.rig.position)
@@ -282,8 +137,8 @@ export class CharacterMotor implements IDisposable {
 
     if (this.state.grounded) {
       this.dashAvailable = true;
-      if (this.isDashing) {
-        this.isDashing = false;
+      if (this.stateMachine.activeStateId !== 'Grounded' && this.stateMachine.activeStateId !== 'Sliding') {
+        this.stateMachine.transitionTo('Grounded');
       }
 
       if (!this._prevGrounded) {
@@ -297,6 +152,9 @@ export class CharacterMotor implements IDisposable {
       this._timeSinceLeftGround = 0;
     } else {
       this._timeSinceLeftGround += dt;
+      if (this.stateMachine.activeStateId === 'Grounded' || this.stateMachine.activeStateId === 'Sliding') {
+        this.stateMachine.transitionTo('Airborne');
+      }
     }
 
     if (!this.state.grounded && this._jumpBufferTimer >= 0) {
@@ -314,6 +172,7 @@ export class CharacterMotor implements IDisposable {
     this.state.isDashing = this.isDashing;
     this.state.dashAvailable = this.dashAvailable;
     this.state.dashCooldown = this.dashCooldownTimer;
+    this.state.currentMovementState = this.stateMachine.activeStateName;
 
     this._prevGrounded = this.state.grounded;
   }
@@ -353,6 +212,7 @@ export class CharacterMotor implements IDisposable {
     this.state.canWallJump = false;
     this.state.grounded = false;
     this._timeSinceLeftGround = MovementConfig.coyoteTime + 1;
+    this.stateMachine.transitionTo('Airborne');
   }
 
   private _performJump(): void {
@@ -360,7 +220,7 @@ export class CharacterMotor implements IDisposable {
 
     if (this.isSliding) {
       this.isSliding = false;
-      this._slideDuration = 0;
+      this.slideDuration = 0;
       this.state.velocity.x *= 0.925;
       this.state.velocity.z *= 0.925;
     }
@@ -384,12 +244,10 @@ export class CharacterMotor implements IDisposable {
     this.state.velocity.y = MovementConfig.jumpImpulse;
     this.state.grounded = false;
     this._timeSinceLeftGround = MovementConfig.coyoteTime + 1;
+    this.stateMachine.transitionTo('Airborne');
   }
 
   startSlide(): void {
-    this.isSliding = true;
-    this._slideDuration = 0;
-
     const speed = Math.sqrt(
       this.state.velocity.x ** 2 + this.state.velocity.z ** 2,
     );
@@ -399,6 +257,7 @@ export class CharacterMotor implements IDisposable {
       this.state.velocity.x *= scale;
       this.state.velocity.z *= scale;
     }
+    this.stateMachine.transitionTo('Sliding');
   }
 
   stop(): void {

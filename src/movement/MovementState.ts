@@ -14,5 +14,6 @@ export class MovementState {
   isDashing = false;
   dashAvailable = true;
   dashCooldown = 0;
+  currentMovementState = 'Grounded';
 }
 

@@ -13,6 +13,7 @@ export class PlayerState {
   isDashing = false;
   dashAvailable = true;
   dashCooldown = 0;
+  currentMovementState = 'Grounded';
   readonly lastWallNormal = new Vector3(0, 0, 0);
   readonly velocity = new Vector3(0, 0, 0);
 }

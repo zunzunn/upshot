@@ -138,6 +138,7 @@ export class PlayerController implements IUpdatable, IDisposable {
     state.isDashing = this.motor.isDashing;
     state.dashAvailable = this.motor.dashAvailable;
     state.dashCooldown = this.motor.dashCooldownTimer;
+    state.currentMovementState = this.motor.state.currentMovementState;
     if (this.motor.isWallRunning) {
       state.lastWallNormal.copy(this.motor.wallNormal);
     }
