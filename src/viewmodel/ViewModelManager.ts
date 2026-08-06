@@ -2,6 +2,7 @@ import { Camera, Euler, Group, Quaternion, Vector3 } from 'three';
 import type { IUpdatable, IDisposable } from '../types';
 import type { PlayerController } from '../player/PlayerController';
 import { AssaultRifleViewModel } from './AssaultRifleViewModel';
+import { EventBus } from '../core/EventBus';
 
 export class ViewModelManager implements IUpdatable, IDisposable {
   readonly viewmodelGroup = new Group();
@@ -26,6 +27,20 @@ export class ViewModelManager implements IUpdatable, IDisposable {
   private readonly viewKickSide = (0.25 * Math.PI) / 180; // ±0.25° side
   private readonly recoilRecovery = 10;
 
+  // Weapon Sway Configuration (M4.8)
+  private mouseSwayYaw = 0;
+  private mouseSwayPitch = 0;
+  private readonly mouseSwayMax = (2.5 * Math.PI) / 180; // 2.5° max
+  private readonly mouseSwayFactor = 0.0004;
+  private readonly movementSway = 0.03;
+  private readonly sprintMultiplier = 1.5;
+  private readonly landingDip = 0.04;
+  private readonly swayRecovery = 12;
+
+  private landingDipOffset = 0;
+  private jumpUpOffset = 0;
+  private prevGrounded = true;
+
   constructor(
     private camera: Camera,
     private player: PlayerController,
@@ -40,6 +55,7 @@ export class ViewModelManager implements IUpdatable, IDisposable {
 
   init(): void {
     this.camera.add(this.viewmodelGroup);
+    EventBus.getInstance().on('mouse:moved', this.onMouseMove);
   }
 
   applyRecoil(): void {
@@ -51,17 +67,41 @@ export class ViewModelManager implements IUpdatable, IDisposable {
     this.recoilRotOffset.z += sideAngle * 0.5;
   }
 
+  private onMouseMove = ({ deltaX, deltaY }: { deltaX: number; deltaY: number }): void => {
+    this.mouseSwayYaw -= deltaX * this.mouseSwayFactor;
+    this.mouseSwayPitch -= deltaY * this.mouseSwayFactor;
+
+    this.mouseSwayYaw = Math.max(-this.mouseSwayMax, Math.min(this.mouseSwayMax, this.mouseSwayYaw));
+    this.mouseSwayPitch = Math.max(-this.mouseSwayMax, Math.min(this.mouseSwayMax, this.mouseSwayPitch));
+  };
+
   update(dt: number, elapsedTime: number): void {
     const state = this.player.state;
     const motorState = this.player.motor.state;
 
-    // Smoothly recover recoil offsets
+    // 1. Landing & Jump Sway detection
+    const isGrounded = motorState.grounded;
+    if (!this.prevGrounded && isGrounded) {
+      this.landingDipOffset = -this.landingDip;
+    } else if (this.prevGrounded && !isGrounded && motorState.velocity.y > 0) {
+      this.jumpUpOffset = 0.03;
+    }
+    this.prevGrounded = isGrounded;
+
+    // 2. Smoothly recover offsets
     const recoveryFactor = Math.min(1.0, dt * this.recoilRecovery);
     this.recoilPosOffset.lerp(new Vector3(0, 0, 0), recoveryFactor);
     this.recoilRotOffset.x += (0 - this.recoilRotOffset.x) * recoveryFactor;
     this.recoilRotOffset.y += (0 - this.recoilRotOffset.y) * recoveryFactor;
     this.recoilRotOffset.z += (0 - this.recoilRotOffset.z) * recoveryFactor;
 
+    const swayFactor = Math.min(1.0, dt * this.swayRecovery);
+    this.mouseSwayYaw += (0 - this.mouseSwayYaw) * swayFactor;
+    this.mouseSwayPitch += (0 - this.mouseSwayPitch) * swayFactor;
+    this.landingDipOffset += (0 - this.landingDipOffset) * swayFactor;
+    this.jumpUpOffset += (0 - this.jumpUpOffset) * swayFactor;
+
+    // 3. Movement Sway calculation
     let offX = 0;
     let offY = 0;
     let offZ = 0;
@@ -69,31 +109,43 @@ export class ViewModelManager implements IUpdatable, IDisposable {
     let rotY = 0;
     let rotZ = 0;
 
+    const swayAmount = state.isSprinting
+      ? this.movementSway * this.sprintMultiplier
+      : this.movementSway;
+
     if (state.isDashing) {
-      // Dash: lean weapon backward briefly
       offY -= 0.06;
       offZ += 0.06;
       rotX -= 0.35;
     } else if (state.isSliding) {
-      // Slide: lower weapon more, tilt slightly
       offY -= 0.12;
+      const freq = 10;
+      const bobX = Math.sin(elapsedTime * freq) * swayAmount;
+      const bobY = Math.abs(Math.cos(elapsedTime * freq)) * swayAmount * 0.5;
+      offX += bobX;
+      offY += bobY;
+      rotZ += 0.15 + bobX * 0.5;
       rotX -= 0.15;
-      rotZ += 0.15;
     } else if (state.isSprinting) {
-      // Sprint: lower weapon slightly, tilt weapon backward
       offY -= 0.08;
       offZ += 0.04;
       rotX -= 0.25;
+      if (state.isMoving && motorState.grounded) {
+        const freq = 12;
+        const bobX = Math.sin(elapsedTime * freq) * swayAmount;
+        const bobY = Math.abs(Math.cos(elapsedTime * freq)) * swayAmount * 0.5;
+        offX += bobX;
+        offY += bobY;
+        rotZ += bobX * 0.5;
+      }
     } else if (state.isMoving && motorState.grounded) {
-      // Walk: light weapon bob
       const freq = 10;
-      const bobX = Math.sin(elapsedTime * freq) * 0.012;
-      const bobY = Math.abs(Math.cos(elapsedTime * freq)) * 0.012;
+      const bobX = Math.sin(elapsedTime * freq) * swayAmount;
+      const bobY = Math.abs(Math.cos(elapsedTime * freq)) * swayAmount * 0.5;
       offX += bobX;
       offY += bobY;
       rotZ += bobX * 0.5;
     } else {
-      // Idle: small breathing motion
       const breathY = Math.sin(elapsedTime * 2.5) * 0.004;
       const breathX = Math.cos(elapsedTime * 1.25) * 0.002;
       offX += breathX;
@@ -101,20 +153,21 @@ export class ViewModelManager implements IUpdatable, IDisposable {
       rotX += breathY * 0.5;
     }
 
+    // 4. Combine base, sway, recoil, landing, and jump offsets
     this.targetPos.set(
       this.basePos.x + offX + this.recoilPosOffset.x,
-      this.basePos.y + offY + this.recoilPosOffset.y,
+      this.basePos.y + offY + this.landingDipOffset + this.jumpUpOffset + this.recoilPosOffset.y,
       this.basePos.z + offZ + this.recoilPosOffset.z,
     );
 
     this.targetRot.set(
-      this.baseRot.x + rotX + this.recoilRotOffset.x,
-      this.baseRot.y + rotY + this.recoilRotOffset.y,
-      this.baseRot.z + rotZ + this.recoilRotOffset.z,
+      this.baseRot.x + rotX + this.mouseSwayPitch + this.recoilRotOffset.x,
+      this.baseRot.y + rotY + this.mouseSwayYaw + this.recoilRotOffset.y,
+      this.baseRot.z + rotZ + this.mouseSwayYaw * 0.3 + this.recoilRotOffset.z,
       'YXZ',
     );
 
-    // Smooth interpolation
+    // 5. Smooth interpolation
     const lerpFactor = Math.min(1.0, dt * 14);
     this.currentPos.lerp(this.targetPos, lerpFactor);
     this.viewmodelGroup.position.copy(this.currentPos);
@@ -127,6 +180,7 @@ export class ViewModelManager implements IUpdatable, IDisposable {
   }
 
   dispose(): void {
+    EventBus.getInstance().off('mouse:moved', this.onMouseMove);
     if (this.viewmodelGroup.parent) {
       this.viewmodelGroup.parent.remove(this.viewmodelGroup);
     }
