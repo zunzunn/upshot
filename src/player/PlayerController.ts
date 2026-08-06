@@ -10,14 +10,20 @@ import type { CollisionSolver } from '../collision/CollisionSolver';
 
 import type { WeaponManager } from '../weapons/WeaponManager';
 
+import { HealthComponent } from '../combat/HealthComponent';
+import type { Damageable } from '../combat/Damageable';
+
 const _wish = new Vector3();
 const _right = new Vector3();
 const _cameraPos = new Vector3();
 const _cameraDir = new Vector3();
 
-export class PlayerController implements IUpdatable, IDisposable {
+export class PlayerController implements Damageable, IUpdatable, IDisposable {
   readonly state = new PlayerState();
   readonly motor: CharacterMotor;
+  readonly health = new HealthComponent(100);
+  private respawnTimer = 0;
+  private readonly spawnPosition = new Vector3(0, 3, -45);
   private readonly intent = new MovementIntent();
   private readonly raycaster = new Raycaster();
 
@@ -31,6 +37,39 @@ export class PlayerController implements IUpdatable, IDisposable {
     private weaponManager?: WeaponManager,
   ) {
     this.motor = new CharacterMotor(this.rig, solver);
+  }
+
+  takeDamage(amount: number): void {
+    if (this.health.isDead()) return;
+    this.health.takeDamage(amount);
+    console.log(
+      `[Player] Took ${amount} damage! Current HP: ${this.health.currentHealth}/${this.health.maxHealth}`,
+    );
+    if (this.health.isDead()) {
+      this.die();
+    }
+  }
+
+  isDead(): boolean {
+    return this.health.isDead();
+  }
+
+  private die(): void {
+    console.log('[Player] Player Died');
+    console.log('[Player] Respawn Timer Started');
+    this.respawnTimer = 2.0;
+    this.motor.state.velocity.set(0, 0, 0);
+  }
+
+  private respawn(): void {
+    console.log('[Player] Respawning Player');
+    this.health.currentHealth = this.health.maxHealth;
+    this.respawnTimer = 0;
+    this.rig.position.copy(this.spawnPosition);
+    this.motor.setPosition(this.spawnPosition.x, this.spawnPosition.y, this.spawnPosition.z);
+    this.motor.state.velocity.set(0, 0, 0);
+    this.motor.stateMachine.transitionTo('Grounded');
+    console.log('[Player] Player Controls Enabled');
   }
 
   init(): void {
@@ -72,6 +111,17 @@ export class PlayerController implements IUpdatable, IDisposable {
   }
 
   update(deltaTime: number, elapsedTime: number): void {
+    if (this.health.isDead()) {
+      this.respawnTimer -= deltaTime;
+      this.motor.state.velocity.set(0, 0, 0);
+
+      if (this.respawnTimer <= 0) {
+        console.log('[Player] Respawn Timer Finished');
+        this.respawn();
+      }
+      return;
+    }
+
     const input = this.input;
     const state = this.state;
     const intent = this.intent;

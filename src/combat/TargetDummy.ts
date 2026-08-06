@@ -15,6 +15,7 @@ export class TargetDummy implements Damageable {
     this.mesh.position.copy(position);
     this.mesh.name = 'Target Dummy';
     this.mesh.userData.damageable = this;
+    this.mesh.userData.noCollide = true;
   }
 
   addToScene(scene: Scene): void {

@@ -3,6 +3,8 @@ import { EnemyController } from './EnemyController';
 import type { CollisionSolver } from '../collision/CollisionSolver';
 import type { IUpdatable, IDisposable } from '../types';
 
+import type { PlayerController } from '../player/PlayerController';
+
 export class EnemyManager implements IUpdatable, IDisposable {
   private static instance: EnemyManager;
   readonly enemies: EnemyController[] = [];
@@ -25,9 +27,9 @@ export class EnemyManager implements IUpdatable, IDisposable {
     return enemy;
   }
 
-  update(dt: number, elapsedTime?: number, playerPos?: Vector3): void {
+  update(dt: number, elapsedTime?: number, playerPos?: Vector3, playerController?: PlayerController): void {
     for (const enemy of this.enemies) {
-      enemy.update(dt, elapsedTime, playerPos);
+      enemy.update(dt, elapsedTime, playerPos, playerController);
     }
   }
 

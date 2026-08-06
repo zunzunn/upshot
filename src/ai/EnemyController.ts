@@ -11,12 +11,18 @@ import type { Damageable } from '../combat/Damageable';
 import type { CollisionSolver } from '../collision/CollisionSolver';
 import type { IUpdatable, IDisposable } from '../types';
 
+import type { PlayerController } from '../player/PlayerController';
+
 export class EnemyController implements Damageable, IUpdatable, IDisposable {
   readonly mesh: Mesh;
   readonly health: HealthComponent;
   state: EnemyState = EnemyState.Idle;
 
   readonly spawnPosition: Vector3;
+  attackCooldownTimer = 0;
+  private readonly attackInterval = 1.0;
+  private readonly attackDamage = 20;
+
   private collisionSolver?: CollisionSolver;
   private speed = 4.0;
   private respawnTimer = 0;
@@ -33,7 +39,7 @@ export class EnemyController implements Damageable, IUpdatable, IDisposable {
     this.mesh.position.copy(this.spawnPosition);
     this.mesh.name = 'EnemyAI';
     this.mesh.userData.damageable = this;
-    this.mesh.userData.noCollide = false;
+    this.mesh.userData.noCollide = true;
   }
 
   addToScene(scene: Scene): void {
@@ -69,8 +75,9 @@ export class EnemyController implements Damageable, IUpdatable, IDisposable {
     this.mesh.position.copy(this.spawnPosition);
     this.mesh.rotation.set(0, 0, 0);
     this.mesh.scale.set(1, 1, 1);
-    this.mesh.userData.noCollide = false;
+    this.mesh.userData.noCollide = true;
     this.state = EnemyState.Idle;
+    this.attackCooldownTimer = 0;
     console.log('[EnemyAI] Enemy respawned at original spawn point!');
   }
 
@@ -78,7 +85,7 @@ export class EnemyController implements Damageable, IUpdatable, IDisposable {
     return this.mesh.position.distanceTo(this.lastPlayerPos);
   }
 
-  update(dt: number, _elapsedTime?: number, playerPos?: Vector3): void {
+  update(dt: number, _elapsedTime?: number, playerPos?: Vector3, playerController?: PlayerController): void {
     if (playerPos) {
       this.lastPlayerPos.copy(playerPos);
     }
@@ -98,20 +105,33 @@ export class EnemyController implements Damageable, IUpdatable, IDisposable {
       return;
     }
 
-    // 2. Idle and Chase State Machine
+    // 2. Idle, Chase, and Attack State Machine
     const dist = this.mesh.position.distanceTo(this.lastPlayerPos);
 
-    if (dist <= 20) {
+    if (dist <= 2.0) {
+      this.state = EnemyState.Attack;
+    } else if (dist <= 20) {
       this.state = EnemyState.Chase;
     } else {
       this.state = EnemyState.Idle;
     }
 
-    // Always face player horizontally in Idle and Chase
+    // Always face player horizontally
     const lookTarget = new Vector3(this.lastPlayerPos.x, this.mesh.position.y, this.lastPlayerPos.z);
     this.mesh.lookAt(lookTarget);
 
-    if (this.state === EnemyState.Chase && dist > 2.0) {
+    if (this.state === EnemyState.Attack) {
+      // Stop moving and attack player every 1.0 second
+      this.attackCooldownTimer -= dt;
+      if (this.attackCooldownTimer <= 0) {
+        this.attackCooldownTimer = this.attackInterval;
+        if (playerController && !playerController.isDead()) {
+          playerController.takeDamage(this.attackDamage);
+          console.log(`[EnemyAI] Attacked player for ${this.attackDamage} damage!`);
+        }
+      }
+    } else if (this.state === EnemyState.Chase) {
+      this.attackCooldownTimer = 0;
       const dir = new Vector3()
         .subVectors(this.lastPlayerPos, this.mesh.position);
       dir.y = 0; // Move horizontally
@@ -126,6 +146,8 @@ export class EnemyController implements Damageable, IUpdatable, IDisposable {
       } else {
         this.mesh.position.copy(targetPos);
       }
+    } else {
+      this.attackCooldownTimer = 0;
     }
   }
 

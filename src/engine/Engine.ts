@@ -140,7 +140,7 @@ export class Engine {
 
     EventBus.getInstance().on('tick', ({ deltaTime, elapsedTime }) => {
       SceneManager.getInstance().activeScene?.update(deltaTime, elapsedTime);
-      EnemyManager.getInstance().update(deltaTime, elapsedTime, this.playerRig.position);
+      EnemyManager.getInstance().update(deltaTime, elapsedTime, this.playerRig.position, this.playerController);
       RecoilManager.getInstance().update(deltaTime);
     });
 

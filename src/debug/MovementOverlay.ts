@@ -5,6 +5,8 @@ import type { CollisionSolver } from '../collision/CollisionSolver';
 import type { WeaponManager } from '../weapons/WeaponManager';
 import { ImpactManager } from '../managers/ImpactManager';
 import { EnemyManager } from '../ai/EnemyManager';
+import { InputService } from '../input/InputService';
+import { Actions } from '../input/InputActions';
 
 export class MovementOverlay implements IUpdatable, IDisposable {
   private el: HTMLDivElement;
@@ -39,7 +41,7 @@ export class MovementOverlay implements IUpdatable, IDisposable {
       'display:none',
     ].join(';');
 
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 30; i++) {
       const line = document.createElement('div');
       this.el.appendChild(line);
       this.lines.push(line);
@@ -71,6 +73,12 @@ export class MovementOverlay implements IUpdatable, IDisposable {
     const v = this.player.motor.state.velocity;
     const hSpeed = Math.sqrt(v.x * v.x + v.z * v.z);
     const tSpeed = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+
+    const inputService = InputService.getInstance();
+    const w = inputService.isActionPressed(Actions.moveForward);
+    const a = inputService.isActionPressed(Actions.moveLeft);
+    const s = inputService.isActionPressed(Actions.moveBackward);
+    const d = inputService.isActionPressed(Actions.moveRight);
 
     this.lines[0].textContent = `FPS: ${this.currentFps} | Frame: ${frameMs.toFixed(2)}ms`;
 
@@ -104,23 +112,32 @@ export class MovementOverlay implements IUpdatable, IDisposable {
     this.lines[13].textContent = `Dashing: ${this.player.state.isDashing}`;
     this.lines[14].textContent = `DashAvailable: ${this.player.state.dashAvailable}`;
     this.lines[15].textContent = `DashCooldown: ${this.player.state.dashCooldown.toFixed(2)}`;
-    this.lines[16].textContent = `CurrentMovementState: ${this.player.state.currentMovementState}`;
+
+    // Required Investigation Debug Fields
+    this.lines[16].textContent = `PlayerHealth: ${this.player.health.currentHealth} / ${this.player.health.maxHealth}`;
+    this.lines[17].textContent = `CurrentMovementState: ${this.player.state.currentMovementState}`;
+    this.lines[18].textContent = `PlayerControllerEnabled: ${!this.player.isDead()}`;
+    this.lines[19].textContent = `Input W/A/S/D: W:${w} A:${a} S:${s} D:${d}`;
+    this.lines[20].textContent = `CanMove: ${!this.player.isDead()}`;
+    this.lines[21].textContent = `IsDead: ${this.player.isDead()}`;
 
     const weapon = this.weaponManager?.getCurrentWeapon();
-    this.lines[17].textContent = `Magazine: ${weapon ? weapon.currentMagazine : 0} / ${weapon ? weapon.config.magazineSize : 0}`;
-    this.lines[18].textContent = `Reserve Ammo: ${weapon ? weapon.reserveAmmo : 0}`;
-    this.lines[19].textContent = `Reloading: ${weapon ? weapon.isReloading : false}`;
-    this.lines[20].textContent = `ActiveDecals: ${ImpactManager.getInstance().activeDecalCount}`;
+    this.lines[22].textContent = `Magazine: ${weapon ? weapon.currentMagazine : 0} / ${weapon ? weapon.config.magazineSize : 0}`;
+    this.lines[23].textContent = `Reserve Ammo: ${weapon ? weapon.reserveAmmo : 0}`;
+    this.lines[24].textContent = `Reloading: ${weapon ? weapon.isReloading : false}`;
+    this.lines[25].textContent = `ActiveDecals: ${ImpactManager.getInstance().activeDecalCount}`;
 
     const enemy = EnemyManager.getInstance().primaryEnemy;
     if (enemy) {
-      this.lines[21].textContent = `EnemyState: ${enemy.state}`;
-      this.lines[22].textContent = `EnemyHealth: ${enemy.health.currentHealth} / ${enemy.health.maxHealth}`;
-      this.lines[23].textContent = `DistanceToPlayer: ${enemy.getDistanceToPlayer().toFixed(1)}m`;
+      this.lines[26].textContent = `EnemyState: ${enemy.state}`;
+      this.lines[27].textContent = `EnemyHealth: ${enemy.health.currentHealth} / ${enemy.health.maxHealth}`;
+      this.lines[28].textContent = `DistanceToPlayer: ${enemy.getDistanceToPlayer().toFixed(1)}m`;
+      this.lines[29].textContent = `EnemyAttackCooldown: ${Math.max(0, enemy.attackCooldownTimer).toFixed(1)}s`;
     } else {
-      this.lines[21].textContent = `EnemyState: None`;
-      this.lines[22].textContent = `EnemyHealth: 0 / 0`;
-      this.lines[23].textContent = `DistanceToPlayer: 0.0m`;
+      this.lines[26].textContent = `EnemyState: None`;
+      this.lines[27].textContent = `EnemyHealth: 0 / 0`;
+      this.lines[28].textContent = `DistanceToPlayer: 0.0m`;
+      this.lines[29].textContent = `EnemyAttackCooldown: 0.0s`;
     }
   }
 
