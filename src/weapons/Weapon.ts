@@ -111,8 +111,8 @@ export abstract class Weapon {
     if (wantFire && this.fireTimer <= 0 && this.currentMagazine > 0 && !this.isReloading) {
       this.fireTimer = 1 / this.config.fireRate;
       this.currentMagazine -= 1;
-      RecoilManager.getInstance().triggerRecoil();
       this.fireHitscan(context.camera, context.scene);
+      RecoilManager.getInstance().triggerRecoil();
     }
   }
 

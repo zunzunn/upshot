@@ -29,13 +29,13 @@ export class CameraController implements IUpdatable, IDisposable {
     private player?: PlayerController,
   ) {}
 
-  addRecoil(): void {
-    this.recoilPitchOffset += this.cameraKick;
+  addRecoil(scale = 1.0): void {
+    this.recoilPitchOffset += this.cameraKick * scale;
   }
 
-  addAimRecoil(): void {
-    const upRad = this.cameraRecoilUp;
-    const sideRad = (Math.random() - 0.5) * 2 * this.cameraRecoilSide;
+  addAimRecoil(scale = 1.0): void {
+    const upRad = this.cameraRecoilUp * scale;
+    const sideRad = (Math.random() - 0.5) * 2 * (this.cameraRecoilSide * scale);
 
     this.accumulatedRecoilPitch += upRad;
     this.accumulatedRecoilYaw += sideRad;

@@ -15,8 +15,7 @@ import { InputService } from '../input/InputService';
 import { PlayerController } from '../player/PlayerController';
 import { CollisionWorld } from '../collision/CollisionWorld';
 import { CollisionSolver } from '../collision/CollisionSolver';
-import { MovementPlayground } from '../scenes/MovementPlayground';
-
+import { TrainingArena } from '../scenes/TrainingArena';
 import { WeaponManager } from '../weapons/WeaponManager';
 import { HitFeedbackManager } from '../managers/HitFeedbackManager';
 import { ImpactManager } from '../managers/ImpactManager';
@@ -65,9 +64,9 @@ export class Engine {
     HitFeedbackManager.getInstance().init();
     HitFeedbackManager.getInstance().setCamera(this.renderer.camera);
 
-    const scene = new MovementPlayground();
-    SceneManager.getInstance().add('playground', scene);
-    await SceneManager.getInstance().setActive('playground');
+    const scene = new TrainingArena();
+    SceneManager.getInstance().add('arena', scene);
+    await SceneManager.getInstance().setActive('arena');
 
     ShellManager.getInstance().init(this.renderer.camera, scene.threeScene);
 
@@ -76,7 +75,7 @@ export class Engine {
     this.yawPivot = new Group();
     this.pitchPivot = new Group();
 
-    this.playerRig.position.set(0, 3, 0);
+    this.playerRig.position.set(0, 3, -45);
     this.yawPivot.position.set(0, 1.8, 0);
     this.yawPivot.add(this.pitchPivot);
     this.playerRig.add(this.yawPivot);
