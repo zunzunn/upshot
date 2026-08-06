@@ -41,6 +41,11 @@ export class ViewModelManager implements IUpdatable, IDisposable {
   private jumpUpOffset = 0;
   private prevGrounded = true;
 
+  // Muzzle Flash Configuration (M4.9)
+  private flashTimer = 0;
+  private readonly muzzleFlashSize = 0.12;
+  private readonly muzzleFlashLifetime = 0.05;
+
   constructor(
     private camera: Camera,
     private player: PlayerController,
@@ -67,6 +72,19 @@ export class ViewModelManager implements IUpdatable, IDisposable {
     this.recoilRotOffset.z += sideAngle * 0.5;
   }
 
+  triggerMuzzleFlash(): void {
+    if (!this.activeWeaponModel) return;
+    const flashGroup = this.activeWeaponModel.muzzleFlashGroup;
+    flashGroup.visible = true;
+    this.flashTimer = this.muzzleFlashLifetime;
+
+    const randomAngle = Math.random() * Math.PI * 2;
+    flashGroup.rotation.z = randomAngle;
+
+    const scale = 0.8 + Math.random() * 0.4; // ±20% size variation
+    flashGroup.scale.set(scale, scale, scale);
+  }
+
   private onMouseMove = ({ deltaX, deltaY }: { deltaX: number; deltaY: number }): void => {
     this.mouseSwayYaw -= deltaX * this.mouseSwayFactor;
     this.mouseSwayPitch -= deltaY * this.mouseSwayFactor;
@@ -78,6 +96,17 @@ export class ViewModelManager implements IUpdatable, IDisposable {
   update(dt: number, elapsedTime: number): void {
     const state = this.player.state;
     const motorState = this.player.motor.state;
+
+    // 0. Update Muzzle Flash lifetime
+    if (this.flashTimer > 0) {
+      this.flashTimer -= dt;
+      if (this.flashTimer <= 0) {
+        this.flashTimer = 0;
+        if (this.activeWeaponModel) {
+          this.activeWeaponModel.muzzleFlashGroup.visible = false;
+        }
+      }
+    }
 
     // 1. Landing & Jump Sway detection
     const isGrounded = motorState.grounded;

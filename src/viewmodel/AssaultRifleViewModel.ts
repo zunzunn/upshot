@@ -1,10 +1,20 @@
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
+import {
+  BoxGeometry,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+} from 'three';
 
 export class AssaultRifleViewModel {
   readonly group = new Group();
+  readonly muzzleFlashGroup = new Group();
 
   constructor() {
     this.buildModel();
+    this.buildMuzzleFlash();
   }
 
   private buildModel(): void {
@@ -44,5 +54,28 @@ export class AssaultRifleViewModel {
 
     this.group.name = 'AssaultRifleViewModel';
     this.group.userData.noCollide = true;
+  }
+
+  private buildMuzzleFlash(): void {
+    const flashGeo = new PlaneGeometry(0.12, 0.12);
+    const flashMat = new MeshBasicMaterial({
+      color: 0xffea00,
+      side: DoubleSide,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+    });
+
+    const flashMesh1 = new Mesh(flashGeo, flashMat);
+    const flashMesh2 = new Mesh(flashGeo, flashMat);
+    flashMesh2.rotation.y = Math.PI / 2;
+
+    this.muzzleFlashGroup.add(flashMesh1);
+    this.muzzleFlashGroup.add(flashMesh2);
+    this.muzzleFlashGroup.position.set(0, 0.02, -0.52);
+    this.muzzleFlashGroup.visible = false;
+    this.muzzleFlashGroup.userData.noCollide = true;
+
+    this.group.add(this.muzzleFlashGroup);
   }
 }

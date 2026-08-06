@@ -20,6 +20,7 @@ export class RecoilManager {
 
   triggerRecoil(): void {
     this.viewModelManager?.applyRecoil();
+    this.viewModelManager?.triggerMuzzleFlash();
     this.cameraController?.addRecoil();
     this.cameraController?.addAimRecoil();
   }
