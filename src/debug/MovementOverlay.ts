@@ -4,6 +4,7 @@ import type { Renderer } from '../engine/Renderer';
 import type { CollisionSolver } from '../collision/CollisionSolver';
 import type { WeaponManager } from '../weapons/WeaponManager';
 import { ImpactManager } from '../managers/ImpactManager';
+import { EnemyManager } from '../ai/EnemyManager';
 
 export class MovementOverlay implements IUpdatable, IDisposable {
   private el: HTMLDivElement;
@@ -38,7 +39,7 @@ export class MovementOverlay implements IUpdatable, IDisposable {
       'display:none',
     ].join(';');
 
-    for (let i = 0; i < 21; i++) {
+    for (let i = 0; i < 24; i++) {
       const line = document.createElement('div');
       this.el.appendChild(line);
       this.lines.push(line);
@@ -110,6 +111,17 @@ export class MovementOverlay implements IUpdatable, IDisposable {
     this.lines[18].textContent = `Reserve Ammo: ${weapon ? weapon.reserveAmmo : 0}`;
     this.lines[19].textContent = `Reloading: ${weapon ? weapon.isReloading : false}`;
     this.lines[20].textContent = `ActiveDecals: ${ImpactManager.getInstance().activeDecalCount}`;
+
+    const enemy = EnemyManager.getInstance().primaryEnemy;
+    if (enemy) {
+      this.lines[21].textContent = `EnemyState: ${enemy.state}`;
+      this.lines[22].textContent = `EnemyHealth: ${enemy.health.currentHealth} / ${enemy.health.maxHealth}`;
+      this.lines[23].textContent = `DistanceToPlayer: ${enemy.getDistanceToPlayer().toFixed(1)}m`;
+    } else {
+      this.lines[21].textContent = `EnemyState: None`;
+      this.lines[22].textContent = `EnemyHealth: 0 / 0`;
+      this.lines[23].textContent = `DistanceToPlayer: 0.0m`;
+    }
   }
 
   dispose(): void {

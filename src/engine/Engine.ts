@@ -22,6 +22,7 @@ import { ImpactManager } from '../managers/ImpactManager';
 import { ViewModelManager } from '../viewmodel/ViewModelManager';
 import { RecoilManager } from '../managers/RecoilManager';
 import { ShellManager } from '../managers/ShellManager';
+import { EnemyManager } from '../ai/EnemyManager';
 
 export class Engine {
   private renderer!: Renderer;
@@ -93,6 +94,8 @@ export class Engine {
     this.collisionWorld.populateFromScene(scene.threeScene);
     this.collisionSolver = new CollisionSolver(this.collisionWorld, 0.3, 1.8);
 
+    EnemyManager.getInstance().spawnEnemy(new Vector3(0, 1, 15), scene.threeScene, this.collisionSolver);
+
     this.playerController = new PlayerController(
       this.playerRig,
       this.yawPivot,
@@ -137,6 +140,8 @@ export class Engine {
 
     EventBus.getInstance().on('tick', ({ deltaTime, elapsedTime }) => {
       SceneManager.getInstance().activeScene?.update(deltaTime, elapsedTime);
+      EnemyManager.getInstance().update(deltaTime, elapsedTime, this.playerRig.position);
+      RecoilManager.getInstance().update(deltaTime);
     });
 
     this.gameLoop.start();
@@ -151,6 +156,7 @@ export class Engine {
     HitFeedbackManager.getInstance().dispose();
     ImpactManager.getInstance().dispose();
     ShellManager.getInstance().dispose();
+    EnemyManager.getInstance().dispose();
     this.viewModelManager.dispose();
     this.debugOverlay.dispose();
     this.movementOverlay.dispose();
