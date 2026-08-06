@@ -20,6 +20,7 @@ import { MovementPlayground } from '../scenes/MovementPlayground';
 import { WeaponManager } from '../weapons/WeaponManager';
 import { HitFeedbackManager } from '../managers/HitFeedbackManager';
 import { ImpactManager } from '../managers/ImpactManager';
+import { ViewModelManager } from '../viewmodel/ViewModelManager';
 
 export class Engine {
   private renderer!: Renderer;
@@ -32,6 +33,7 @@ export class Engine {
   private inputService!: InputService;
   private playerController!: PlayerController;
   private weaponManager!: WeaponManager;
+  private viewModelManager!: ViewModelManager;
   private collisionWorld!: CollisionWorld;
   private collisionSolver!: CollisionSolver;
   private playerRig!: Group;
@@ -99,6 +101,9 @@ export class Engine {
     );
     this.playerController.init();
 
+    this.viewModelManager = new ViewModelManager(this.renderer.camera, this.playerController);
+    this.viewModelManager.init();
+
     this.cameraController = new CameraController(this.yawPivot, this.pitchPivot, this.renderer.camera, this.playerController);
     this.cameraController.init(initialYaw, initialPitch);
 
@@ -118,6 +123,7 @@ export class Engine {
     this.gameLoop.register(this.playerController);
     this.gameLoop.register(this.cameraController);
     this.gameLoop.register(this.weaponManager);
+    this.gameLoop.register(this.viewModelManager);
     this.gameLoop.register(HitFeedbackManager.getInstance());
     this.gameLoop.register(ImpactManager.getInstance());
     this.gameLoop.register(this.movementOverlay);
@@ -138,6 +144,7 @@ export class Engine {
     AssetManager.getInstance().dispose();
     HitFeedbackManager.getInstance().dispose();
     ImpactManager.getInstance().dispose();
+    this.viewModelManager.dispose();
     this.debugOverlay.dispose();
     this.movementOverlay.dispose();
     this.pointerLock.dispose();
