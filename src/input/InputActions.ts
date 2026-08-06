@@ -15,6 +15,8 @@ export const Actions = {
   grapple: 'grapple',
   selectWeapon1: 'selectWeapon1',
   selectWeapon2: 'selectWeapon2',
+  abilityPassive: 'abilityPassive',
+  abilityUltimate: 'abilityUltimate',
 } as const;
 
 export type Action = typeof Actions[keyof typeof Actions];

@@ -13,6 +13,7 @@ import type { WeaponManager } from '../weapons/WeaponManager';
 import { HealthComponent } from '../combat/HealthComponent';
 import type { Damageable } from '../combat/Damageable';
 import { HUDManager } from '../ui/HUDManager';
+import { HeroManager } from '../heroes/HeroManager';
 
 const _wish = new Vector3();
 const _right = new Vector3();
@@ -146,6 +147,13 @@ export class PlayerController implements Damageable, IUpdatable, IDisposable {
         firePressed,
         reloadPressed,
       });
+    }
+
+    if (input.wasActionPressed(Actions.abilityPassive)) {
+      HeroManager.getInstance().activatePassive();
+    }
+    if (input.wasActionPressed(Actions.abilityUltimate) || input.wasActionPressed(Actions.ability)) {
+      HeroManager.getInstance().activateUltimate();
     }
 
     const grappleHeld = input.isActionPressed(Actions.grapple);

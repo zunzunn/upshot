@@ -7,6 +7,7 @@ import { ImpactManager } from '../managers/ImpactManager';
 import { EnemyManager } from '../ai/EnemyManager';
 import { InputService } from '../input/InputService';
 import { Actions } from '../input/InputActions';
+import { HeroManager } from '../heroes/HeroManager';
 
 export class MovementOverlay implements IUpdatable, IDisposable {
   private el: HTMLDivElement;
@@ -135,11 +136,16 @@ export class MovementOverlay implements IUpdatable, IDisposable {
       this.lines[29].textContent = `DistanceToPlayer: ${enemy.getDistanceToPlayer().toFixed(1)}m`;
       this.lines[30].textContent = `EnemyAttackCooldown: ${Math.max(0, enemy.attackCooldownTimer).toFixed(1)}s`;
     } else {
-      this.lines[26].textContent = `EnemyState: None`;
-      this.lines[27].textContent = `EnemyHealth: 0 / 0`;
-      this.lines[28].textContent = `DistanceToPlayer: 0.0m`;
-      this.lines[29].textContent = `EnemyAttackCooldown: 0.0s`;
+      this.lines[27].textContent = `EnemyState: None`;
+      this.lines[28].textContent = `EnemyHealth: 0 / 0`;
+      this.lines[29].textContent = `DistanceToPlayer: 0.0m`;
+      this.lines[30].textContent = `EnemyAttackCooldown: 0.0s`;
     }
+
+    const hero = HeroManager.getInstance().getCurrentHero();
+    this.lines[31].textContent = `CurrentHero: ${hero ? hero.name : 'None'}`;
+    this.lines[32].textContent = `PassiveCooldown: ${hero ? hero.passive.cooldownRemaining().toFixed(1) : '0.0'}s`;
+    this.lines[33].textContent = `UltimateCooldown: ${hero ? hero.ultimate.cooldownRemaining().toFixed(1) : '0.0'}s`;
   }
 
   dispose(): void {

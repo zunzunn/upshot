@@ -24,6 +24,7 @@ import { RecoilManager } from '../managers/RecoilManager';
 import { ShellManager } from '../managers/ShellManager';
 import { EnemyManager } from '../ai/EnemyManager';
 import { HUDManager } from '../ui/HUDManager';
+import { HeroManager } from '../heroes/HeroManager';
 
 export class Engine {
   private renderer!: Renderer;
@@ -138,6 +139,7 @@ export class Engine {
     this.gameLoop.register(this.weaponManager);
     this.gameLoop.register(this.viewModelManager);
     this.gameLoop.register(this.hudManager);
+    this.gameLoop.register(HeroManager.getInstance());
     this.gameLoop.register(HitFeedbackManager.getInstance());
     this.gameLoop.register(ImpactManager.getInstance());
     this.gameLoop.register(ShellManager.getInstance());

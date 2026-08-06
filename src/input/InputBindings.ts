@@ -19,4 +19,6 @@ export const DefaultBindings: BindingMap = {
   [Actions.grapple]: 'Mouse2',
   [Actions.selectWeapon1]: 'Digit1',
   [Actions.selectWeapon2]: 'Digit2',
+  [Actions.abilityPassive]: 'KeyQ',
+  [Actions.abilityUltimate]: 'KeyE',
 };
