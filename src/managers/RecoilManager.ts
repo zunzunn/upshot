@@ -1,5 +1,6 @@
 import type { ViewModelManager } from '../viewmodel/ViewModelManager';
 import type { CameraController } from '../engine/CameraController';
+import { ShellManager } from './ShellManager';
 
 export class RecoilManager {
   private static instance: RecoilManager;
@@ -23,5 +24,6 @@ export class RecoilManager {
     this.viewModelManager?.triggerMuzzleFlash();
     this.cameraController?.addRecoil();
     this.cameraController?.addAimRecoil();
+    ShellManager.getInstance().ejectShell();
   }
 }

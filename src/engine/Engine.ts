@@ -22,6 +22,7 @@ import { HitFeedbackManager } from '../managers/HitFeedbackManager';
 import { ImpactManager } from '../managers/ImpactManager';
 import { ViewModelManager } from '../viewmodel/ViewModelManager';
 import { RecoilManager } from '../managers/RecoilManager';
+import { ShellManager } from '../managers/ShellManager';
 
 export class Engine {
   private renderer!: Renderer;
@@ -67,6 +68,8 @@ export class Engine {
     const scene = new MovementPlayground();
     SceneManager.getInstance().add('playground', scene);
     await SceneManager.getInstance().setActive('playground');
+
+    ShellManager.getInstance().init(this.renderer.camera, scene.threeScene);
 
     this.playerRig = new Group();
     this.playerRig.userData.isPlayer = true;
@@ -129,6 +132,7 @@ export class Engine {
     this.gameLoop.register(this.viewModelManager);
     this.gameLoop.register(HitFeedbackManager.getInstance());
     this.gameLoop.register(ImpactManager.getInstance());
+    this.gameLoop.register(ShellManager.getInstance());
     this.gameLoop.register(this.movementOverlay);
     this.gameLoop.register(this.inputService);
 
@@ -147,6 +151,7 @@ export class Engine {
     AssetManager.getInstance().dispose();
     HitFeedbackManager.getInstance().dispose();
     ImpactManager.getInstance().dispose();
+    ShellManager.getInstance().dispose();
     this.viewModelManager.dispose();
     this.debugOverlay.dispose();
     this.movementOverlay.dispose();
