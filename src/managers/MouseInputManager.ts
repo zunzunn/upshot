@@ -22,14 +22,20 @@ export class MouseInputManager implements IUpdatable, IDisposable {
     this.deltaY = 0;
   };
 
+  private handleWheel = (e: WheelEvent): void => {
+    EventBus.getInstance().emit('mouse:wheel', { deltaY: e.deltaY });
+  };
+
   init(): void {
     document.addEventListener('mousemove', this.handleMouseMove);
+    window.addEventListener('wheel', this.handleWheel);
     EventBus.getInstance().on('pointerlock:locked', this.onLocked);
     EventBus.getInstance().on('pointerlock:unlocked', this.onUnlocked);
   }
 
   dispose(): void {
     document.removeEventListener('mousemove', this.handleMouseMove);
+    window.removeEventListener('wheel', this.handleWheel);
     EventBus.getInstance().off('pointerlock:locked', this.onLocked);
     EventBus.getInstance().off('pointerlock:unlocked', this.onUnlocked);
     this.deltaX = 0;

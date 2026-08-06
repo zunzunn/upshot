@@ -13,6 +13,8 @@ export const Actions = {
   reload: 'reload',
   interact: 'interact',
   grapple: 'grapple',
+  selectWeapon1: 'selectWeapon1',
+  selectWeapon2: 'selectWeapon2',
 } as const;
 
 export type Action = typeof Actions[keyof typeof Actions];

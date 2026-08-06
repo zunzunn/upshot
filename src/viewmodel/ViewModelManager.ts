@@ -2,11 +2,15 @@ import { Camera, Euler, Group, Quaternion, Vector3 } from 'three';
 import type { IUpdatable, IDisposable } from '../types';
 import type { PlayerController } from '../player/PlayerController';
 import { AssaultRifleViewModel } from './AssaultRifleViewModel';
+import { PistolViewModel } from './PistolViewModel';
+import { WeaponType } from '../weapons/WeaponType';
 import { EventBus } from '../core/EventBus';
 
 export class ViewModelManager implements IUpdatable, IDisposable {
   readonly viewmodelGroup = new Group();
-  private activeWeaponModel: AssaultRifleViewModel;
+  private arViewModel: AssaultRifleViewModel;
+  private pistolViewModel: PistolViewModel;
+  private activeWeaponModel: AssaultRifleViewModel | PistolViewModel;
 
   // Base viewmodel transform specified by requirement
   private basePos = new Vector3(0.25, -0.25, -0.5);
@@ -43,15 +47,20 @@ export class ViewModelManager implements IUpdatable, IDisposable {
 
   // Muzzle Flash Configuration (M4.9)
   private flashTimer = 0;
-  private readonly muzzleFlashSize = 0.12;
   private readonly muzzleFlashLifetime = 0.05;
 
   constructor(
     private camera: Camera,
     private player: PlayerController,
   ) {
-    this.activeWeaponModel = new AssaultRifleViewModel();
-    this.viewmodelGroup.add(this.activeWeaponModel.group);
+    this.arViewModel = new AssaultRifleViewModel();
+    this.pistolViewModel = new PistolViewModel();
+    this.pistolViewModel.group.visible = false;
+
+    this.viewmodelGroup.add(this.arViewModel.group);
+    this.viewmodelGroup.add(this.pistolViewModel.group);
+    this.activeWeaponModel = this.arViewModel;
+
     this.viewmodelGroup.position.copy(this.basePos);
     this.viewmodelGroup.rotation.copy(this.baseRot);
     this.viewmodelGroup.name = 'ViewModelContainer';
@@ -61,6 +70,18 @@ export class ViewModelManager implements IUpdatable, IDisposable {
   init(): void {
     this.camera.add(this.viewmodelGroup);
     EventBus.getInstance().on('mouse:moved', this.onMouseMove);
+  }
+
+  setWeapon(type: WeaponType): void {
+    if (type === WeaponType.AssaultRifle) {
+      this.arViewModel.group.visible = true;
+      this.pistolViewModel.group.visible = false;
+      this.activeWeaponModel = this.arViewModel;
+    } else if (type === WeaponType.Pistol) {
+      this.arViewModel.group.visible = false;
+      this.pistolViewModel.group.visible = true;
+      this.activeWeaponModel = this.pistolViewModel;
+    }
   }
 
   applyRecoil(): void {

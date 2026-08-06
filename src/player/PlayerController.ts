@@ -130,6 +130,12 @@ export class PlayerController implements Damageable, IUpdatable, IDisposable {
     const firePressed = input.wasActionPressed(Actions.fire);
     const reloadPressed = input.wasActionPressed(Actions.reload);
 
+    if (input.wasActionPressed(Actions.selectWeapon1)) {
+      this.weaponManager?.equipWeaponIndex(0);
+    } else if (input.wasActionPressed(Actions.selectWeapon2)) {
+      this.weaponManager?.equipWeaponIndex(1);
+    }
+
     if (this.weaponManager) {
       this.weaponManager.update(deltaTime, elapsedTime, {
         camera: this.camera,

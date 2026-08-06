@@ -204,3 +204,9 @@ export class AssaultRifle extends Weapon {
     super(config);
   }
 }
+
+export class Pistol extends Weapon {
+  constructor(config: WeaponConfig = DefaultWeaponConfigs[WeaponType.Pistol]) {
+    super(config);
+  }
+}

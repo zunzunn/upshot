@@ -41,7 +41,7 @@ export class MovementOverlay implements IUpdatable, IDisposable {
       'display:none',
     ].join(';');
 
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 35; i++) {
       const line = document.createElement('div');
       this.el.appendChild(line);
       this.lines.push(line);
@@ -122,17 +122,18 @@ export class MovementOverlay implements IUpdatable, IDisposable {
     this.lines[21].textContent = `IsDead: ${this.player.isDead()}`;
 
     const weapon = this.weaponManager?.getCurrentWeapon();
-    this.lines[22].textContent = `Magazine: ${weapon ? weapon.currentMagazine : 0} / ${weapon ? weapon.config.magazineSize : 0}`;
-    this.lines[23].textContent = `Reserve Ammo: ${weapon ? weapon.reserveAmmo : 0}`;
-    this.lines[24].textContent = `Reloading: ${weapon ? weapon.isReloading : false}`;
-    this.lines[25].textContent = `ActiveDecals: ${ImpactManager.getInstance().activeDecalCount}`;
+    this.lines[22].textContent = `CurrentWeapon: ${weapon ? weapon.config.name : 'None'}`;
+    this.lines[23].textContent = `Magazine: ${weapon ? weapon.currentMagazine : 0} / ${weapon ? weapon.config.magazineSize : 0}`;
+    this.lines[24].textContent = `Reserve Ammo: ${weapon ? weapon.reserveAmmo : 0}`;
+    this.lines[25].textContent = `Reloading: ${weapon ? weapon.isReloading : false}`;
+    this.lines[26].textContent = `ActiveDecals: ${ImpactManager.getInstance().activeDecalCount}`;
 
     const enemy = EnemyManager.getInstance().primaryEnemy;
     if (enemy) {
-      this.lines[26].textContent = `EnemyState: ${enemy.state}`;
-      this.lines[27].textContent = `EnemyHealth: ${enemy.health.currentHealth} / ${enemy.health.maxHealth}`;
-      this.lines[28].textContent = `DistanceToPlayer: ${enemy.getDistanceToPlayer().toFixed(1)}m`;
-      this.lines[29].textContent = `EnemyAttackCooldown: ${Math.max(0, enemy.attackCooldownTimer).toFixed(1)}s`;
+      this.lines[27].textContent = `EnemyState: ${enemy.state}`;
+      this.lines[28].textContent = `EnemyHealth: ${enemy.health.currentHealth} / ${enemy.health.maxHealth}`;
+      this.lines[29].textContent = `DistanceToPlayer: ${enemy.getDistanceToPlayer().toFixed(1)}m`;
+      this.lines[30].textContent = `EnemyAttackCooldown: ${Math.max(0, enemy.attackCooldownTimer).toFixed(1)}s`;
     } else {
       this.lines[26].textContent = `EnemyState: None`;
       this.lines[27].textContent = `EnemyHealth: 0 / 0`;

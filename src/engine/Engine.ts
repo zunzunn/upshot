@@ -109,6 +109,7 @@ export class Engine {
 
     this.viewModelManager = new ViewModelManager(this.renderer.camera, this.playerController);
     this.viewModelManager.init();
+    this.weaponManager.setViewModelManager(this.viewModelManager);
 
     this.cameraController = new CameraController(this.yawPivot, this.pitchPivot, this.renderer.camera, this.playerController);
     this.cameraController.init(initialYaw, initialPitch);

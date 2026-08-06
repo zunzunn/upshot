@@ -22,4 +22,14 @@ export const DefaultWeaponConfigs: Record<WeaponType, WeaponConfig> = {
     reloadTime: 2.0,
     automatic: true,
   },
+  Pistol: {
+    name: 'Pistol',
+    type: 'Pistol',
+    damage: 40,
+    fireRate: 3,
+    magazineSize: 12,
+    reserveAmmo: 48,
+    reloadTime: 1.5,
+    automatic: false,
+  },
 };
