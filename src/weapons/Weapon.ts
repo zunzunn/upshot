@@ -14,6 +14,7 @@ import type { WeaponConfig } from './WeaponConfig';
 import { DefaultWeaponConfigs } from './WeaponConfig';
 import { WeaponType } from './WeaponType';
 import type { Damageable } from '../combat/Damageable';
+import { HitFeedbackManager } from '../managers/HitFeedbackManager';
 
 export interface WeaponContext {
   camera?: PerspectiveCamera;
@@ -156,7 +157,17 @@ export abstract class Weapon {
         validHit.object.parent?.userData?.damageable;
 
       if (damageable && !damageable.isDead()) {
+        const wasDeadBefore = damageable.isDead();
         damageable.takeDamage(this.config.damage);
+        const isKill = !wasDeadBefore && damageable.isDead();
+
+        HitFeedbackManager.getInstance().triggerHit(
+          this.config.damage,
+          isKill,
+          validHit.point,
+          validHit.object instanceof Mesh ? validHit.object : undefined,
+          camera,
+        );
       }
 
       console.log(

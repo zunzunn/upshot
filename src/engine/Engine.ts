@@ -18,6 +18,7 @@ import { CollisionSolver } from '../collision/CollisionSolver';
 import { MovementPlayground } from '../scenes/MovementPlayground';
 
 import { WeaponManager } from '../weapons/WeaponManager';
+import { HitFeedbackManager } from '../managers/HitFeedbackManager';
 
 export class Engine {
   private renderer!: Renderer;
@@ -55,6 +56,9 @@ export class Engine {
     this.inputService.init();
 
     this.weaponManager = new WeaponManager();
+
+    HitFeedbackManager.getInstance().init();
+    HitFeedbackManager.getInstance().setCamera(this.renderer.camera);
 
     const scene = new MovementPlayground();
     SceneManager.getInstance().add('playground', scene);
@@ -113,6 +117,7 @@ export class Engine {
     this.gameLoop.register(this.playerController);
     this.gameLoop.register(this.cameraController);
     this.gameLoop.register(this.weaponManager);
+    this.gameLoop.register(HitFeedbackManager.getInstance());
     this.gameLoop.register(this.movementOverlay);
     this.gameLoop.register(this.inputService);
 
@@ -129,6 +134,7 @@ export class Engine {
     InputManager.getInstance().dispose();
     ResizeManager.getInstance().dispose();
     AssetManager.getInstance().dispose();
+    HitFeedbackManager.getInstance().dispose();
     this.debugOverlay.dispose();
     this.movementOverlay.dispose();
     this.pointerLock.dispose();
