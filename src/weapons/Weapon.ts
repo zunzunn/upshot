@@ -13,6 +13,7 @@ import {
 import type { WeaponConfig } from './WeaponConfig';
 import { DefaultWeaponConfigs } from './WeaponConfig';
 import { WeaponType } from './WeaponType';
+import type { Damageable } from '../combat/Damageable';
 
 export interface WeaponContext {
   camera?: PerspectiveCamera;
@@ -131,6 +132,14 @@ export abstract class Weapon {
       const hitNormal = validHit.face
         ? validHit.face.normal.clone().applyMatrix3(_normalMatrix.getNormalMatrix(validHit.object.matrixWorld))
         : new Vector3(0, 1, 0);
+
+      const damageable: Damageable | undefined =
+        validHit.object.userData?.damageable ||
+        validHit.object.parent?.userData?.damageable;
+
+      if (damageable && !damageable.isDead()) {
+        damageable.takeDamage(this.config.damage);
+      }
 
       console.log(
         `[Hitscan] Hit: true | Distance: ${validHit.distance.toFixed(2)} | Object: ${validHit.object.name || 'Mesh'} | Point: (${endPoint.x.toFixed(2)}, ${endPoint.y.toFixed(2)}, ${endPoint.z.toFixed(2)}) | Normal: (${hitNormal.x.toFixed(2)}, ${hitNormal.y.toFixed(2)}, ${hitNormal.z.toFixed(2)})`,

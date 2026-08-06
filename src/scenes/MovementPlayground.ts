@@ -1,10 +1,14 @@
-import { Color, GridHelper, AxesHelper, AmbientLight, DirectionalLight, BoxGeometry, MeshStandardMaterial, Mesh } from 'three';
+import { Color, GridHelper, AxesHelper, AmbientLight, DirectionalLight, BoxGeometry, MeshStandardMaterial, Mesh, Vector3 } from 'three';
 import { Scene } from './Scene';
+import { TargetDummy } from '../combat/TargetDummy';
 
 export class MovementPlayground extends Scene {
+  readonly dummy: TargetDummy;
+
   constructor() {
     super();
     this.scene.background = new Color(0x111111);
+    this.dummy = new TargetDummy(new Vector3(15, 1.5, 0));
 
     this.createHelpers();
     this.createLights();
@@ -43,6 +47,7 @@ export class MovementPlayground extends Scene {
     this.buildBunnyHopLane();
     this.buildWallRunCorridor();
     this.buildGapTest();
+    this.dummy.addToScene(this.scene);
   }
 
   private noCollide(mesh: Mesh): void {
