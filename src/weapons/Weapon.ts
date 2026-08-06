@@ -31,14 +31,20 @@ const _normalMatrix = new Matrix3();
 export abstract class Weapon {
   readonly config: WeaponConfig;
   isEquipped = false;
-  currentAmmo: number;
+  currentMagazine: number;
+  reserveAmmo: number;
   isReloading = false;
   reloadTimer = 0;
   fireTimer = 0;
 
   constructor(config: WeaponConfig) {
     this.config = config;
-    this.currentAmmo = config.magazineSize;
+    this.currentMagazine = config.magazineSize;
+    this.reserveAmmo = config.reserveAmmo;
+  }
+
+  get currentAmmo(): number {
+    return this.currentMagazine;
   }
 
   equip(): void {
@@ -58,9 +64,13 @@ export abstract class Weapon {
   }
 
   reload(): void {
-    if (this.isReloading || this.currentAmmo >= this.config.magazineSize) return;
+    if (this.isReloading) return;
+    if (this.currentMagazine >= this.config.magazineSize) return;
+    if (this.reserveAmmo <= 0) return;
+
     this.isReloading = true;
     this.reloadTimer = this.config.reloadTime;
+    console.log(`[Weapon] Reloading ${this.config.name}... (${this.config.reloadTime}s)`);
   }
 
   update(deltaTime: number, _elapsedTime?: number, context?: WeaponContext): void {
@@ -73,23 +83,31 @@ export abstract class Weapon {
       if (this.reloadTimer <= 0) {
         this.isReloading = false;
         this.reloadTimer = 0;
-        this.currentAmmo = this.config.magazineSize;
+
+        const needed = this.config.magazineSize - this.currentMagazine;
+        const transfer = Math.min(needed, this.reserveAmmo);
+        this.currentMagazine += transfer;
+        this.reserveAmmo -= transfer;
+
+        console.log(
+          `[Weapon] Reload complete! Magazine: ${this.currentMagazine}/${this.config.magazineSize} | Reserve: ${this.reserveAmmo}`,
+        );
       }
       return;
     }
 
     if (context?.reloadPressed) {
       this.reload();
-      return;
+      if (this.isReloading) return;
     }
 
     if (!context) return;
 
     const wantFire = this.config.automatic ? context.fireHeld : context.firePressed;
 
-    if (wantFire && this.fireTimer <= 0 && this.currentAmmo > 0 && !this.isReloading) {
+    if (wantFire && this.fireTimer <= 0 && this.currentMagazine > 0 && !this.isReloading) {
       this.fireTimer = 1 / this.config.fireRate;
-      this.currentAmmo -= 1;
+      this.currentMagazine -= 1;
       this.fireHitscan(context.camera, context.scene);
     }
   }

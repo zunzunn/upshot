@@ -98,7 +98,7 @@ export class Engine {
     this.cameraController.init(initialYaw, initialPitch);
 
     this.debugOverlay = new DebugOverlay(this.renderer, this.collisionSolver);
-    this.movementOverlay = new MovementOverlay(this.playerController, this.renderer, this.collisionSolver);
+    this.movementOverlay = new MovementOverlay(this.playerController, this.renderer, this.collisionSolver, this.weaponManager);
 
     this.gameLoop = new GameLoop();
     this.gameLoop.setRenderCallback(() => {

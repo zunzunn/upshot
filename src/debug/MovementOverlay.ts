@@ -2,6 +2,7 @@ import type { IUpdatable, IDisposable } from '../types';
 import type { PlayerController } from '../player/PlayerController';
 import type { Renderer } from '../engine/Renderer';
 import type { CollisionSolver } from '../collision/CollisionSolver';
+import type { WeaponManager } from '../weapons/WeaponManager';
 
 export class MovementOverlay implements IUpdatable, IDisposable {
   private el: HTMLDivElement;
@@ -16,6 +17,7 @@ export class MovementOverlay implements IUpdatable, IDisposable {
     private player: PlayerController,
     private renderer?: Renderer,
     private solver?: CollisionSolver,
+    private weaponManager?: WeaponManager,
   ) {
     this.el = document.createElement('div');
     this.el.style.cssText = [
@@ -35,7 +37,7 @@ export class MovementOverlay implements IUpdatable, IDisposable {
       'display:none',
     ].join(';');
 
-    for (let i = 0; i < 17; i++) {
+    for (let i = 0; i < 20; i++) {
       const line = document.createElement('div');
       this.el.appendChild(line);
       this.lines.push(line);
@@ -101,6 +103,11 @@ export class MovementOverlay implements IUpdatable, IDisposable {
     this.lines[14].textContent = `DashAvailable: ${this.player.state.dashAvailable}`;
     this.lines[15].textContent = `DashCooldown: ${this.player.state.dashCooldown.toFixed(2)}`;
     this.lines[16].textContent = `CurrentMovementState: ${this.player.state.currentMovementState}`;
+
+    const weapon = this.weaponManager?.getCurrentWeapon();
+    this.lines[17].textContent = `Magazine: ${weapon ? weapon.currentMagazine : 0} / ${weapon ? weapon.config.magazineSize : 0}`;
+    this.lines[18].textContent = `Reserve Ammo: ${weapon ? weapon.reserveAmmo : 0}`;
+    this.lines[19].textContent = `Reloading: ${weapon ? weapon.isReloading : false}`;
   }
 
   dispose(): void {
