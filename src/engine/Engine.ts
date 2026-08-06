@@ -23,6 +23,7 @@ import { ViewModelManager } from '../viewmodel/ViewModelManager';
 import { RecoilManager } from '../managers/RecoilManager';
 import { ShellManager } from '../managers/ShellManager';
 import { EnemyManager } from '../ai/EnemyManager';
+import { HUDManager } from '../ui/HUDManager';
 
 export class Engine {
   private renderer!: Renderer;
@@ -36,6 +37,7 @@ export class Engine {
   private playerController!: PlayerController;
   private weaponManager!: WeaponManager;
   private viewModelManager!: ViewModelManager;
+  private hudManager!: HUDManager;
   private collisionWorld!: CollisionWorld;
   private collisionSolver!: CollisionSolver;
   private playerRig!: Group;
@@ -116,6 +118,8 @@ export class Engine {
 
     RecoilManager.getInstance().init(this.viewModelManager, this.cameraController);
 
+    this.hudManager = new HUDManager(this.playerController, this.weaponManager);
+
     this.debugOverlay = new DebugOverlay(this.renderer, this.collisionSolver);
     this.movementOverlay = new MovementOverlay(this.playerController, this.renderer, this.collisionSolver, this.weaponManager);
 
@@ -133,6 +137,7 @@ export class Engine {
     this.gameLoop.register(this.cameraController);
     this.gameLoop.register(this.weaponManager);
     this.gameLoop.register(this.viewModelManager);
+    this.gameLoop.register(this.hudManager);
     this.gameLoop.register(HitFeedbackManager.getInstance());
     this.gameLoop.register(ImpactManager.getInstance());
     this.gameLoop.register(ShellManager.getInstance());

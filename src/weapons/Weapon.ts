@@ -17,6 +17,7 @@ import type { Damageable } from '../combat/Damageable';
 import { HitFeedbackManager } from '../managers/HitFeedbackManager';
 import { ImpactManager } from '../managers/ImpactManager';
 import { RecoilManager } from '../managers/RecoilManager';
+import { HUDManager } from '../ui/HUDManager';
 
 export interface WeaponContext {
   camera?: PerspectiveCamera;
@@ -113,6 +114,7 @@ export abstract class Weapon {
       this.currentMagazine -= 1;
       this.fireHitscan(context.camera, context.scene);
       RecoilManager.getInstance().triggerRecoil();
+      HUDManager.getInstance()?.onShotFired();
     }
   }
 

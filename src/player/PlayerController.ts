@@ -12,6 +12,7 @@ import type { WeaponManager } from '../weapons/WeaponManager';
 
 import { HealthComponent } from '../combat/HealthComponent';
 import type { Damageable } from '../combat/Damageable';
+import { HUDManager } from '../ui/HUDManager';
 
 const _wish = new Vector3();
 const _right = new Vector3();
@@ -42,6 +43,7 @@ export class PlayerController implements Damageable, IUpdatable, IDisposable {
   takeDamage(amount: number): void {
     if (this.health.isDead()) return;
     this.health.takeDamage(amount);
+    HUDManager.getInstance()?.triggerDamageFlash();
     console.log(
       `[Player] Took ${amount} damage! Current HP: ${this.health.currentHealth}/${this.health.maxHealth}`,
     );
