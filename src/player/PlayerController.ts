@@ -8,6 +8,8 @@ import { MovementIntent } from '../movement/MovementIntent';
 import { MovementConfig } from '../movement/MovementConfig';
 import type { CollisionSolver } from '../collision/CollisionSolver';
 
+import type { WeaponManager } from '../weapons/WeaponManager';
+
 const _wish = new Vector3();
 const _right = new Vector3();
 const _cameraPos = new Vector3();
@@ -26,6 +28,7 @@ export class PlayerController implements IUpdatable, IDisposable {
     solver: CollisionSolver,
     private camera?: PerspectiveCamera,
     private scene?: Scene,
+    private weaponManager?: WeaponManager,
   ) {
     this.motor = new CharacterMotor(this.rig, solver);
   }
@@ -53,7 +56,7 @@ export class PlayerController implements IUpdatable, IDisposable {
         let parent: Object3D | null = hit.object;
         let isPlayer = false;
         while (parent) {
-          if (parent === this.rig) {
+          if (parent === this.rig || parent.userData.isPlayer) {
             isPlayer = true;
             break;
           }
@@ -68,10 +71,24 @@ export class PlayerController implements IUpdatable, IDisposable {
     }
   }
 
-  update(deltaTime: number, _elapsedTime: number): void {
+  update(deltaTime: number, elapsedTime: number): void {
     const input = this.input;
     const state = this.state;
     const intent = this.intent;
+
+    const fireHeld = input.isActionPressed(Actions.fire);
+    const firePressed = input.wasActionPressed(Actions.fire);
+    const reloadPressed = input.wasActionPressed(Actions.reload);
+
+    if (this.weaponManager) {
+      this.weaponManager.update(deltaTime, elapsedTime, {
+        camera: this.camera,
+        scene: this.scene,
+        fireHeld,
+        firePressed,
+        reloadPressed,
+      });
+    }
 
     const grappleHeld = input.isActionPressed(Actions.grapple);
 

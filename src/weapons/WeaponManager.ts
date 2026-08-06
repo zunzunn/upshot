@@ -1,5 +1,5 @@
 import type { IUpdatable, IDisposable } from '../types';
-import type { Weapon } from './Weapon';
+import type { Weapon, WeaponContext } from './Weapon';
 import { AssaultRifle } from './Weapon';
 
 export class WeaponManager implements IUpdatable, IDisposable {
@@ -44,9 +44,9 @@ export class WeaponManager implements IUpdatable, IDisposable {
     this.currentWeapon?.reload();
   }
 
-  update(deltaTime: number, elapsedTime?: number): void {
+  update(deltaTime: number, elapsedTime?: number, context?: WeaponContext): void {
     if (this.currentWeapon && this.currentWeapon.isEquipped) {
-      this.currentWeapon.update(deltaTime, elapsedTime ?? 0);
+      this.currentWeapon.update(deltaTime, elapsedTime, context);
     }
   }
 

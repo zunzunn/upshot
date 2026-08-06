@@ -61,6 +61,7 @@ export class Engine {
     await SceneManager.getInstance().setActive('playground');
 
     this.playerRig = new Group();
+    this.playerRig.userData.isPlayer = true;
     this.yawPivot = new Group();
     this.pitchPivot = new Group();
 
@@ -89,6 +90,7 @@ export class Engine {
       this.collisionSolver,
       this.renderer.camera,
       scene.threeScene,
+      this.weaponManager,
     );
     this.playerController.init();
 
