@@ -11,6 +11,16 @@ export class CameraController implements IUpdatable, IDisposable {
   private currentRoll = 0;
   private landingBobOffset = 0;
   private prevGrounded = true;
+  private recoilPitchOffset = 0;
+  private readonly cameraKick = (0.6 * Math.PI) / 180; // 0.6°
+  private readonly recoilRecovery = 10;
+
+  // Aim Recoil Configuration (M4.7.1)
+  private accumulatedRecoilPitch = 0;
+  private accumulatedRecoilYaw = 0;
+  private readonly cameraRecoilUp = (1.2 * Math.PI) / 180; // 1.2°
+  private readonly cameraRecoilSide = (0.25 * Math.PI) / 180; // ±0.25°
+  private readonly recoilRecoverySpeed = 10;
 
   constructor(
     private yawPivot: Object3D,
@@ -18,6 +28,27 @@ export class CameraController implements IUpdatable, IDisposable {
     private camera?: PerspectiveCamera,
     private player?: PlayerController,
   ) {}
+
+  addRecoil(): void {
+    this.recoilPitchOffset += this.cameraKick;
+  }
+
+  addAimRecoil(): void {
+    const upRad = this.cameraRecoilUp;
+    const sideRad = (Math.random() - 0.5) * 2 * this.cameraRecoilSide;
+
+    this.accumulatedRecoilPitch += upRad;
+    this.accumulatedRecoilYaw += sideRad;
+
+    this.pitch += upRad; // Kicks camera UP
+    this.yaw += sideRad;
+
+    const maxPitch = (Math.PI / 180) * 89;
+    this.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.pitch));
+
+    this.yawPivot.rotation.y = this.yaw;
+    this.pitchPivot.rotation.x = this.pitch + this.recoilPitchOffset;
+  }
 
   init(initialYaw = 0, initialPitch = 0): void {
     this.yaw = initialYaw;
@@ -78,6 +109,29 @@ export class CameraController implements IUpdatable, IDisposable {
     const bobSpeed = 12;
     this.landingBobOffset += (0 - this.landingBobOffset) * (1 - Math.exp(-bobSpeed * dt));
     this.camera.position.y = this.landingBobOffset;
+
+    // 4. Camera Recoil Recovery
+    const recoveryFactor = Math.min(1.0, dt * this.recoilRecovery);
+    this.recoilPitchOffset += (0 - this.recoilPitchOffset) * recoveryFactor;
+
+    // 5. Aim Recoil Recovery
+    if (this.accumulatedRecoilPitch > 0.00001 || Math.abs(this.accumulatedRecoilYaw) > 0.00001) {
+      const aimFactor = Math.min(1.0, dt * this.recoilRecoverySpeed);
+      const recoverPitch = this.accumulatedRecoilPitch * aimFactor;
+      const recoverYaw = this.accumulatedRecoilYaw * aimFactor;
+
+      this.accumulatedRecoilPitch -= recoverPitch;
+      this.accumulatedRecoilYaw -= recoverYaw;
+
+      this.pitch -= recoverPitch;
+      this.yaw -= recoverYaw;
+
+      const maxPitch = (Math.PI / 180) * 89;
+      this.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.pitch));
+    }
+
+    this.yawPivot.rotation.y = this.yaw;
+    this.pitchPivot.rotation.x = this.pitch + this.recoilPitchOffset;
   }
 
   dispose(): void {
@@ -92,6 +146,6 @@ export class CameraController implements IUpdatable, IDisposable {
     this.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.pitch));
 
     this.yawPivot.rotation.y = this.yaw;
-    this.pitchPivot.rotation.x = this.pitch;
+    this.pitchPivot.rotation.x = this.pitch + this.recoilPitchOffset;
   };
 }

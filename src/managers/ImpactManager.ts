@@ -17,6 +17,8 @@ interface ImpactParticle {
 }
 
 const _up = new Vector3(0, 0, 1);
+const _u = new Vector3();
+const _v = new Vector3();
 const _offsetPos = new Vector3();
 
 export class ImpactManager implements IUpdatable, IDisposable {
@@ -49,50 +51,50 @@ export class ImpactManager implements IUpdatable, IDisposable {
   }
 
   spawnImpact(hitPoint: Vector3, hitNormal: Vector3, scene: Scene): void {
-    // 1. Proximity check: check if an existing decal is within 0.05 units
-    let existingIndex = -1;
-    for (let i = 0; i < this.decals.length; i++) {
-      if (this.decals[i].position.distanceTo(hitPoint) < 0.05) {
-        existingIndex = i;
-        break;
-      }
+    // 1. Calculate surface tangent vectors (_u, _v) for natural clustering
+    if (Math.abs(hitNormal.y) < 0.99) {
+      _u.set(0, 1, 0).cross(hitNormal).normalize();
+    } else {
+      _u.set(1, 0, 0).cross(hitNormal).normalize();
     }
+    _v.copy(hitNormal).cross(_u).normalize();
 
-    _offsetPos.copy(hitPoint).addScaledVector(hitNormal, 0.003);
+    // 2. Random 2D offset within 0.02 units radius around hitPoint
+    const r = Math.sqrt(Math.random()) * 0.02;
+    const theta = Math.random() * Math.PI * 2;
+    const rX = Math.cos(theta) * r;
+    const rY = Math.sin(theta) * r;
+
+    _offsetPos
+      .copy(hitPoint)
+      .addScaledVector(_u, rX)
+      .addScaledVector(_v, rY)
+      .addScaledVector(hitNormal, 0.003); // flush offset along normal
+
     const randomAngle = Math.random() * Math.PI * 2;
     const randomScale = 0.9 + Math.random() * 0.2; // ±10% size variation
 
-    if (existingIndex !== -1) {
-      // Refresh existing decal
-      const decal = this.decals.splice(existingIndex, 1)[0];
-      decal.position.copy(_offsetPos);
-      decal.quaternion.setFromUnitVectors(_up, hitNormal);
-      decal.rotateZ(randomAngle);
-      decal.scale.set(randomScale, randomScale, 1);
-      this.decals.push(decal);
-    } else {
-      // Create new decal
-      const decalMesh = new Mesh(this.decalGeometry, this.decalMaterial);
-      decalMesh.position.copy(_offsetPos);
-      decalMesh.quaternion.setFromUnitVectors(_up, hitNormal);
-      decalMesh.rotateZ(randomAngle);
-      decalMesh.scale.set(randomScale, randomScale, 1);
-      decalMesh.userData.noCollide = true;
-      decalMesh.name = 'BulletDecal';
+    // 3. Create decal mesh
+    const decalMesh = new Mesh(this.decalGeometry, this.decalMaterial);
+    decalMesh.position.copy(_offsetPos);
+    decalMesh.quaternion.setFromUnitVectors(_up, hitNormal);
+    decalMesh.rotateZ(randomAngle);
+    decalMesh.scale.set(randomScale, randomScale, 1);
+    decalMesh.userData.noCollide = true;
+    decalMesh.name = 'BulletDecal';
 
-      scene.add(decalMesh);
-      this.decals.push(decalMesh);
+    scene.add(decalMesh);
+    this.decals.push(decalMesh);
 
-      // Enforce 100 decal limit
-      if (this.decals.length > 100) {
-        const oldest = this.decals.shift();
-        if (oldest && oldest.parent) {
-          oldest.parent.remove(oldest);
-        }
+    // 4. Enforce 100 decal limit
+    if (this.decals.length > 100) {
+      const oldest = this.decals.shift();
+      if (oldest && oldest.parent) {
+        oldest.parent.remove(oldest);
       }
     }
 
-    // 2. Spawn impact particle burst (8 particles, 0.3s maxAge)
+    // 5. Spawn particle burst (8 particles, 0.3s maxAge)
     const particleCount = 8;
     for (let i = 0; i < particleCount; i++) {
       const particleMesh = new Mesh(this.particleGeometry, this.particleMaterial);

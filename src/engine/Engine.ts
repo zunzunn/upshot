@@ -21,6 +21,7 @@ import { WeaponManager } from '../weapons/WeaponManager';
 import { HitFeedbackManager } from '../managers/HitFeedbackManager';
 import { ImpactManager } from '../managers/ImpactManager';
 import { ViewModelManager } from '../viewmodel/ViewModelManager';
+import { RecoilManager } from '../managers/RecoilManager';
 
 export class Engine {
   private renderer!: Renderer;
@@ -106,6 +107,8 @@ export class Engine {
 
     this.cameraController = new CameraController(this.yawPivot, this.pitchPivot, this.renderer.camera, this.playerController);
     this.cameraController.init(initialYaw, initialPitch);
+
+    RecoilManager.getInstance().init(this.viewModelManager, this.cameraController);
 
     this.debugOverlay = new DebugOverlay(this.renderer, this.collisionSolver);
     this.movementOverlay = new MovementOverlay(this.playerController, this.renderer, this.collisionSolver, this.weaponManager);
