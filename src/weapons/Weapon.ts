@@ -15,6 +15,7 @@ import { DefaultWeaponConfigs } from './WeaponConfig';
 import { WeaponType } from './WeaponType';
 import type { Damageable } from '../combat/Damageable';
 import { HitFeedbackManager } from '../managers/HitFeedbackManager';
+import { ImpactManager } from '../managers/ImpactManager';
 
 export interface WeaponContext {
   camera?: PerspectiveCamera;
@@ -151,6 +152,8 @@ export abstract class Weapon {
       const hitNormal = validHit.face
         ? validHit.face.normal.clone().applyMatrix3(_normalMatrix.getNormalMatrix(validHit.object.matrixWorld))
         : new Vector3(0, 1, 0);
+
+      ImpactManager.getInstance().spawnImpact(validHit.point, hitNormal, scene);
 
       const damageable: Damageable | undefined =
         validHit.object.userData?.damageable ||

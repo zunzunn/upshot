@@ -19,6 +19,7 @@ import { MovementPlayground } from '../scenes/MovementPlayground';
 
 import { WeaponManager } from '../weapons/WeaponManager';
 import { HitFeedbackManager } from '../managers/HitFeedbackManager';
+import { ImpactManager } from '../managers/ImpactManager';
 
 export class Engine {
   private renderer!: Renderer;
@@ -118,6 +119,7 @@ export class Engine {
     this.gameLoop.register(this.cameraController);
     this.gameLoop.register(this.weaponManager);
     this.gameLoop.register(HitFeedbackManager.getInstance());
+    this.gameLoop.register(ImpactManager.getInstance());
     this.gameLoop.register(this.movementOverlay);
     this.gameLoop.register(this.inputService);
 
@@ -135,6 +137,7 @@ export class Engine {
     ResizeManager.getInstance().dispose();
     AssetManager.getInstance().dispose();
     HitFeedbackManager.getInstance().dispose();
+    ImpactManager.getInstance().dispose();
     this.debugOverlay.dispose();
     this.movementOverlay.dispose();
     this.pointerLock.dispose();
